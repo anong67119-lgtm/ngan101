@@ -1,97 +1,190 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="th" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ระบบจองและซื้อขายแตงกวาออนไลน์</title>
+    <title>ตลาดแตงกวาออนไลน์ | สดจากสวนส่งตรงถึงมือคุณ</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        body { font-family: 'Prompt', sans-serif; }
+        body {
+            font-family: 'Prompt', sans-serif;
+            background-color: #f4fbf7;
+            background-image:
+                radial-gradient(at 0% 0%, rgba(16, 185, 129, 0.12) 0px, transparent 50%),
+                radial-gradient(at 100% 15%, rgba(132, 204, 22, 0.12) 0px, transparent 50%),
+                radial-gradient(at 50% 100%, rgba(5, 150, 105, 0.08) 0px, transparent 50%);
+            background-attachment: fixed;
+        }
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-8px) rotate(3deg); }
+        }
+        @keyframes popIn {
+            0% { opacity: 0; transform: translateY(16px) scale(0.96); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .animate-float { animation: floatSlow 4s ease-in-out infinite; }
+        .animate-pop { animation: popIn 0.25s ease-out forwards; }
     </style>
 </head>
-<body class="bg-emerald-50/50 text-gray-800">
+<body class="text-gray-800 min-h-screen flex flex-col">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
     <!-- Navbar -->
-    <nav class="bg-white shadow-md sticky top-0 z-50">
-        <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
-            <h1 class="text-xl md:text-2xl font-bold text-emerald-600 flex items-center gap-2">
-                🥒 <span id="nav-title">ตลาดแตงกวาออนไลน์</span>
-            </h1>
+    <nav class="bg-white/85 backdrop-blur-md border-b border-emerald-100/80 shadow-sm sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-3.5 flex justify-between items-center">
+            <a href="#" class="flex items-center gap-3 group">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-lime-500 text-white flex items-center justify-center text-2xl shadow-md shadow-emerald-200 group-hover:scale-105 transition-transform">
+                    🥒
+                </div>
+                <div>
+                    <h1 id="nav-title" class="text-lg md:text-xl font-bold bg-gradient-to-r from-emerald-700 to-teal-600 bg-clip-text text-transparent leading-tight">
+                        ตลาดแตงกวาออนไลน์
+                    </h1>
+                    <p class="text-[11px] text-emerald-600/80 font-medium hidden sm:block">Fresh Farm-to-Table Cucumber Market</p>
+                </div>
+            </a>
             
             <div class="flex items-center space-x-3">
                 <!-- ไอคอนตะกร้าสินค้า (แสดงเฉพาะลูกค้าตอน Login) -->
-                <div id="cart-icon-container" class="hidden relative cursor-pointer" onclick="openModal('cart-modal')">
-                    <div class="p-2 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-600 transition border border-emerald-200 flex items-center justify-center">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <div id="cart-icon-container" class="hidden relative cursor-pointer group" onclick="openModal('cart-modal')">
+                    <div class="px-3.5 py-2 rounded-2xl bg-emerald-50 group-hover:bg-emerald-600 text-emerald-700 group-hover:text-white transition-all border border-emerald-200 flex items-center gap-2 shadow-sm">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
                         </svg>
+                        <span class="text-xs font-semibold hidden sm:inline">ตะกร้า</span>
                     </div>
-                    <span id="cart-badge" class="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold w-5 h-5 rounded-full flex items-center justify-center shadow">0</span>
+                    <span id="cart-badge" class="absolute -top-1.5 -right-1.5 bg-gradient-to-r from-rose-500 to-orange-500 text-white text-xs font-bold min-w-[22px] h-[22px] px-1 rounded-full flex items-center justify-center shadow-md ring-2 ring-white">0</span>
                 </div>
 
                 <!-- ส่วนแสดงโปรไฟล์ผู้ใช้ / ปุ่ม Auth -->
-                <div id="auth-nav" class="flex items-center space-x-3"></div>
+                <div id="auth-nav" class="flex items-center space-x-2.5"></div>
             </div>
         </div>
     </nav>
 
     <!-- Main Content (Customer View) -->
-    <main id="customer-view" class="max-w-7xl mx-auto px-4 py-8">
-        <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
-            <div>
-                <h2 class="text-2xl font-bold text-gray-800">เลือกประเภทแตงกวาที่คุณต้องการ</h2>
-                <p class="text-gray-500 text-sm">สด สะอาด ส่งตรงจากสวนทุกวัน</p>
+    <main id="customer-view" class="max-w-7xl mx-auto px-4 py-6 md:py-8 flex-grow w-full">
+        
+        <!-- Hero Banner -->
+        <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-600 via-teal-600 to-lime-600 text-white p-6 md:p-10 mb-8 shadow-xl shadow-emerald-900/10">
+            <div class="absolute -right-10 -top-10 w-64 h-64 rounded-full bg-white/10 blur-2xl pointer-events-none"></div>
+            <div class="absolute left-1/3 -bottom-16 w-72 h-72 rounded-full bg-lime-300/15 blur-2xl pointer-events-none"></div>
+            
+            <div class="relative z-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+                <div class="max-w-2xl">
+                    <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white/20 backdrop-blur-sm text-xs font-semibold tracking-wide mb-3 border border-white/25">
+                        🌱 เก็บสดใหม่จากสวนทุกเช้า • คัดเกรดคุณภาพ
+                    </span>
+                    <h2 class="text-2xl sm:text-3xl md:text-4xl font-bold leading-snug">
+                        แตงกวากรอบหวาน สดจากไร่<br class="hidden sm:inline"> สั่งจองล่วงหน้าได้ทุกไซส์
+                    </h2>
+                    <p class="text-emerald-50 text-sm md:text-base mt-2.5 leading-relaxed">
+                        เลือกได้ทั้งไซส์ S, M, L และแตงงอธรรมชาติ พร้อมระบบติดตามสถานะตั้งแต่วินาทีที่ร้านยืนยันสินค้าจนถึงมือคุณ
+                    </p>
+                    <div class="flex flex-wrap items-center gap-3 mt-5">
+                        <a href="#catalog-section" class="bg-white text-emerald-700 hover:bg-emerald-50 font-semibold text-sm px-5 py-2.5 rounded-xl shadow-md transition transform hover:-translate-y-0.5">
+                            🛒 เลือกซื้อแตงกวาเลย
+                        </a>
+                        <a href="#booking-section" id="hero-track-btn" class="hidden bg-emerald-800/40 hover:bg-emerald-800/60 text-white border border-white/30 font-medium text-sm px-5 py-2.5 rounded-xl transition">
+                            🚚 เช็กความคืบหน้าออเดอร์
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Decorative Feature Cards -->
+                <div class="grid grid-cols-3 gap-2.5 sm:gap-3.5 w-full lg:w-auto shrink-0">
+                    <div class="bg-white/15 backdrop-blur-md border border-white/20 rounded-2xl p-3.5 text-center">
+                        <div class="text-2xl sm:text-3xl mb-1 animate-float">🥒</div>
+                        <div class="text-xs font-bold">กรอบไม่ขม</div>
+                        <div class="text-[11px] text-emerald-100">คัดสดรายวัน</div>
+                    </div>
+                    <div class="bg-white/15 backdrop-blur-md border border-white/20 rounded-2xl p-3.5 text-center">
+                        <div class="text-2xl sm:text-3xl mb-1">⚖️</div>
+                        <div class="text-xs font-bold">ชั่งเต็มกิโล</div>
+                        <div class="text-[11px] text-emerald-100">ราคายุติธรรม</div>
+                    </div>
+                    <div class="bg-white/15 backdrop-blur-md border border-white/20 rounded-2xl p-3.5 text-center">
+                        <div class="text-2xl sm:text-3xl mb-1">🚚</div>
+                        <div class="text-xs font-bold">ติดตามได้</div>
+                        <div class="text-[11px] text-emerald-100">อัปเดต 5 ขั้นตอน</div>
+                    </div>
+                </div>
             </div>
-            <div id="user-status-banner" class="text-sm bg-yellow-100 text-yellow-800 px-4 py-2 rounded-lg shadow-sm">
+        </section>
+
+        <!-- Section Header + Status Banner -->
+        <div id="catalog-section" class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
+            <div>
+                <h2 class="text-xl md:text-2xl font-bold text-gray-800 flex items-center gap-2">
+                    <span class="w-2 h-7 rounded-full bg-gradient-to-b from-emerald-500 to-lime-500 inline-block"></span>
+                    เลือกประเภทแตงกวาที่คุณต้องการ
+                </h2>
+                <p class="text-gray-500 text-sm mt-0.5 pl-4">ระบุจำนวนกิโลกรัมที่ต้องการ แล้วกดเพิ่มลงตะกร้าเพื่อจองเวลารับหรือจัดส่ง</p>
+            </div>
+            <div id="user-status-banner" class="text-sm bg-amber-50 text-amber-800 border border-amber-200 px-4 py-2.5 rounded-2xl shadow-sm">
                 ⚠️ กรุณาเข้าสู่ระบบก่อนทำการซื้อหรือจองสินค้า
             </div>
         </div>
 
         <!-- Product Grid -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6" id="product-list"></div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6" id="product-list"></div>
 
         <!-- ประวัติการสั่งซื้อ & ตรวจสอบความคืบหน้า (แสดงเฉพาะลูกค้า Login) -->
-        <div id="booking-section" class="mt-12 hidden">
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
-                <h3 class="text-xl font-bold text-gray-800">📋 ประวัติการสั่งซื้อและตรวจสอบความคืบหน้าสินค้า</h3>
-                <span class="text-xs text-gray-500">อัปเดตความคืบหน้าตามที่ร้านยืนยันแบบเรียลไทม์</span>
+        <div id="booking-section" class="mt-14 hidden">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-5">
+                <h3 class="text-xl md:text-2xl font-bold text-gray-800 flex items-center gap-2">
+                    <span class="w-2 h-7 rounded-full bg-gradient-to-b from-sky-500 to-emerald-500 inline-block"></span>
+                    ประวัติการสั่งซื้อและตรวจสอบความคืบหน้าสินค้า
+                </h3>
+                <span class="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-full w-fit">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+                    อัปเดตสถานะตามที่ร้านยืนยัน
+                </span>
             </div>
-            <div id="order-history-list" class="space-y-4"></div>
+            <div id="order-history-list" class="space-y-5"></div>
         </div>
     </main>
 
     <!-- Main Content (Admin Dashboard View) -->
-    <main id="admin-view" class="max-w-7xl mx-auto px-4 py-8 hidden">
-        <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
+    <main id="admin-view" class="max-w-7xl mx-auto px-4 py-8 hidden flex-grow w-full">
+        <div class="bg-gradient-to-r from-gray-900 via-emerald-950 to-teal-900 text-white rounded-3xl p-6 md:p-8 mb-8 shadow-lg flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
             <div>
-                <h2 class="text-2xl font-bold text-gray-800">🛠️ แดชบอร์ดจัดการร้านค้า</h2>
-                <p class="text-gray-500 text-sm">จัดการสินค้า ปรับราคา/สต็อก ยืนยันสินค้า และอัปเดตความคืบหน้าให้ออเดอร์ลูกค้า</p>
+                <span class="text-xs font-semibold uppercase tracking-wider text-emerald-300 bg-white/10 px-3 py-1 rounded-full">Admin Control Center</span>
+                <h2 class="text-2xl md:text-3xl font-bold mt-2">🛠️ แดชบอร์ดจัดการร้านค้าแตงกวา</h2>
+                <p class="text-emerald-100/80 text-sm mt-1">จัดการคลังสินค้า ปรับราคา/สต็อก ยืนยันสินค้า และอัปเดตความคืบหน้าให้ออเดอร์ลูกค้า</p>
             </div>
-            <button onclick="openModal('add-product-modal')" class="bg-emerald-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-emerald-700 transition font-medium flex items-center gap-2 shadow-sm">
+            <button onclick="openModal('add-product-modal')" class="bg-gradient-to-r from-emerald-500 to-lime-500 hover:from-emerald-400 hover:to-lime-400 text-gray-950 font-bold px-5 py-3 rounded-2xl text-sm transition flex items-center gap-2 shadow-lg shadow-emerald-950/40 cursor-pointer">
                 ➕ เพิ่มสินค้าใหม่
             </button>
         </div>
 
         <!-- สรุปยอดสินค้าที่ลูกค้าสั่งรวมทั้งหมด -->
-        <div class="bg-white rounded-xl shadow-sm border border-emerald-100 p-6 mb-8">
-            <h3 class="text-lg font-bold text-gray-800 mb-4">📊 สรุปยอดสินค้าที่ลูกค้าสั่งทั้งหมด</h3>
+        <div class="bg-white/90 backdrop-blur-sm rounded-2xl shadow-sm border border-emerald-100 p-6 mb-8">
+            <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
+                📊 สรุปยอดสินค้าที่ลูกค้าสั่งทั้งหมด
+            </h3>
             <div id="admin-ordered-summary" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
         </div>
 
         <!-- จัดการรายการสินค้า -->
-        <div class="bg-white rounded-xl shadow-sm border border-emerald-100 p-6 mb-8">
-            <h3 class="text-lg font-bold text-gray-800 mb-4">🥒 รายการสินค้าทั้งหมดในระบบ (ปรับเพิ่ม-ลดราคา / สต็อก)</h3>
+        <div class="bg-white/90 backdrop-blur-sm rounded-2xl shadow-sm border border-emerald-100 p-6 mb-8">
+            <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
+                🥒 รายการสินค้าทั้งหมดในระบบ <span class="text-xs font-normal text-gray-400">(ปรับเพิ่ม-ลดราคา / สต็อก)</span>
+            </h3>
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                     <thead>
-                        <tr class="border-b text-gray-500 text-sm">
-                            <th class="py-2 px-3">ชนิดของแตง</th>
-                            <th class="py-2 px-3">ชื่อสินค้า</th>
-                            <th class="py-2 px-3">ปรับราคา (บาท/กก.)</th>
-                            <th class="py-2 px-3">ปรับสต็อก (กก.)</th>
-                            <th class="py-2 px-3">จัดการ</th>
+                        <tr class="border-b border-gray-200 text-gray-500 text-xs uppercase bg-gray-50/70">
+                            <th class="py-3 px-3 rounded-tl-lg">ชนิดของแตง</th>
+                            <th class="py-3 px-3">ชื่อสินค้า</th>
+                            <th class="py-3 px-3">ปรับราคา (บาท/กก.)</th>
+                            <th class="py-3 px-3">ปรับสต็อก (กก.)</th>
+                            <th class="py-3 px-3 rounded-tr-lg">จัดการ</th>
                         </tr>
                     </thead>
                     <tbody id="admin-product-list" class="divide-y divide-gray-100 text-sm"></tbody>
@@ -100,18 +193,20 @@
         </div>
 
         <!-- จัดการออเดอร์ -->
-        <div class="bg-white rounded-xl shadow-sm border border-emerald-100 p-6">
-            <h3 class="text-lg font-bold text-gray-800 mb-4">📦 รายการคำสั่งซื้อทั้งหมดจากลูกค้า (ยืนยันสินค้า & อัปเดตความคืบหน้า)</h3>
+        <div class="bg-white/90 backdrop-blur-sm rounded-2xl shadow-sm border border-emerald-100 p-6">
+            <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
+                📦 รายการคำสั่งซื้อทั้งหมดจากลูกค้า <span class="text-xs font-normal text-emerald-600 bg-emerald-50 px-2.5 py-0.5 rounded-full">ยืนยันสินค้า & อัปเดตความคืบหน้า</span>
+            </h3>
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                     <thead>
-                        <tr class="border-b text-gray-500 text-sm">
-                            <th class="py-2 px-3">เลขออเดอร์</th>
-                            <th class="py-2 px-3">ลูกค้า</th>
-                            <th class="py-2 px-3">รายการสินค้าที่สั่ง</th>
-                            <th class="py-2 px-3">ที่อยู่จัดส่ง & เวลานัดรับ</th>
-                            <th class="py-2 px-3">ยอดสุทธิ</th>
-                            <th class="py-2 px-3">ยืนยันสินค้า & ความคืบหน้า</th>
+                        <tr class="border-b border-gray-200 text-gray-500 text-xs uppercase bg-gray-50/70">
+                            <th class="py-3 px-3 rounded-tl-lg">เลขออเดอร์</th>
+                            <th class="py-3 px-3">ลูกค้า</th>
+                            <th class="py-3 px-3">รายการสินค้าที่สั่ง</th>
+                            <th class="py-3 px-3">ที่อยู่จัดส่ง & เวลานัดรับ</th>
+                            <th class="py-3 px-3">ยอดสุทธิ</th>
+                            <th class="py-3 px-3 rounded-tr-lg">ยืนยันสินค้า & ความคืบหน้า</th>
                         </tr>
                     </thead>
                     <tbody id="admin-order-list" class="divide-y divide-gray-100 text-sm"></tbody>
@@ -120,17 +215,29 @@
         </div>
     </main>
 
+    <!-- Footer -->
+    <footer class="bg-white/80 border-t border-emerald-100 mt-14 py-6">
+        <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row justify-between items-center gap-2 text-xs text-gray-500">
+            <div class="flex items-center gap-2 font-medium text-emerald-700">
+                <span>🥒 ตลาดแตงกวาออนไลน์</span>
+                <span class="text-gray-300">|</span>
+                <span class="text-gray-500">สด สะอาด ส่งตรงจากสวนทุกวัน</span>
+            </div>
+            <div>ระบบจองและติดตามความคืบหน้าสินค้าออนไลน์</div>
+        </div>
+    </footer>
+
     <!-- Modal: เพิ่มสินค้าใหม่ -->
-    <div id="add-product-modal" class="fixed inset-0 bg-black/50 hidden flex items-center justify-center z-50">
-        <div class="bg-white rounded-2xl p-8 max-w-md w-full mx-4 shadow-xl">
+    <div id="add-product-modal" class="fixed inset-0 bg-black/50 backdrop-blur-xs hidden flex items-center justify-center z-50">
+        <div class="bg-white rounded-3xl p-7 max-w-md w-full mx-4 shadow-2xl border border-emerald-100 animate-pop">
             <div class="flex justify-between items-center mb-4">
                 <h3 class="text-xl font-bold text-gray-800">➕ เพิ่มสินค้าแตงกวาใหม่</h3>
-                <button onclick="closeModal('add-product-modal')" class="text-gray-400 hover:text-gray-600 text-xl font-bold">&times;</button>
+                <button onclick="closeModal('add-product-modal')" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-500 flex items-center justify-center text-lg font-bold">&times;</button>
             </div>
             <form onsubmit="addNewProduct(event)" class="space-y-4">
                 <div>
                     <label class="block text-sm font-medium text-gray-600 mb-1">เลือกชนิดของแตงกวา</label>
-                    <select id="new-prod-type" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none bg-white">
+                    <select id="new-prod-type" required class="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-none bg-white">
                         <option value="แตงกวาขนาดเล็ก (ไซส์ S)">แตงกวาขนาดเล็ก (ไซส์ S)</option>
                         <option value="แตงกวาขนาดกลาง (ไซส์ M)">แตงกวาขนาดกลาง (ไซส์ M)</option>
                         <option value="แตงกวาขนาดใหญ่ (ไซส์ L)">แตงกวาขนาดใหญ่ (ไซส์ L)</option>
@@ -141,92 +248,96 @@
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-600 mb-1">ชื่อเรียกสินค้า</label>
-                    <input type="text" id="new-prod-name" placeholder="เช่น แตงกวาไซส์ S พิเศษ" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                    <input type="text" id="new-prod-name" placeholder="เช่น แตงกวาไซส์ S พิเศษ" required class="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-600 mb-1">ป้ายกำกับ / หมวดหมู่ย่อย</label>
-                    <input type="text" id="new-prod-tag" placeholder="เช่น เกรด A • ทานเล่น" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                    <input type="text" id="new-prod-tag" placeholder="เช่น เกรด A • ทานเล่น" required class="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block text-sm font-medium text-gray-600 mb-1">ราคา (บาท/กก.)</label>
-                        <input type="number" id="new-prod-price" min="1" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                        <input type="number" id="new-prod-price" min="1" required class="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-gray-600 mb-1">สต็อกเริ่มต้น (กก.)</label>
-                        <input type="number" id="new-prod-stock" min="0" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                        <input type="number" id="new-prod-stock" min="0" required class="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                     </div>
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-600 mb-1">รายละเอียดสินค้า</label>
-                    <textarea id="new-prod-desc" rows="2" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
+                    <textarea id="new-prod-desc" rows="2" required class="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
                 </div>
                 <div class="flex justify-end space-x-2 pt-2">
-                    <button type="button" onclick="closeModal('add-product-modal')" class="px-4 py-2 text-gray-500 hover:text-gray-700">ยกเลิก</button>
-                    <button type="submit" class="bg-emerald-600 text-white px-6 py-2 rounded-lg hover:bg-emerald-700 transition">บันทึกสินค้า</button>
+                    <button type="button" onclick="closeModal('add-product-modal')" class="px-4 py-2.5 text-gray-500 hover:text-gray-700 font-medium">ยกเลิก</button>
+                    <button type="submit" class="bg-gradient-to-r from-emerald-600 to-teal-600 text-white px-6 py-2.5 rounded-xl hover:from-emerald-700 hover:to-teal-700 transition font-semibold shadow-md shadow-emerald-200">บันทึกสินค้า</button>
                 </div>
             </form>
         </div>
     </div>
 
     <!-- Modal: ตะกร้าสินค้า -->
-    <div id="cart-modal" class="fixed inset-0 bg-black/50 hidden flex items-center justify-center z-50">
-        <div class="bg-white rounded-2xl p-6 max-w-lg w-full mx-4 shadow-xl flex flex-col max-h-[90vh]">
-            <div class="flex justify-between items-center mb-4 pb-3 border-b">
+    <div id="cart-modal" class="fixed inset-0 bg-black/50 backdrop-blur-xs hidden flex items-center justify-center z-50">
+        <div class="bg-white rounded-3xl p-6 max-w-lg w-full mx-4 shadow-2xl border border-emerald-100 flex flex-col max-h-[90vh] animate-pop">
+            <div class="flex justify-between items-center mb-4 pb-3 border-b border-gray-100">
                 <h3 class="text-xl font-bold text-gray-800 flex items-center gap-2">🛒 ตะกร้าสินค้าและการจัดส่ง</h3>
-                <button onclick="closeModal('cart-modal')" class="text-gray-400 hover:text-gray-600 text-xl font-bold">&times;</button>
+                <button onclick="closeModal('cart-modal')" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-500 flex items-center justify-center text-lg font-bold">&times;</button>
             </div>
             
-            <div class="overflow-y-auto flex-grow divide-y divide-gray-100 my-2 pr-1" id="cart-content-area">
+            <div class="overflow-y-auto flex-grow divide-y divide-gray-100 my-1 pr-1" id="cart-content-area">
                 <div id="cart-items-container" class="divide-y divide-gray-100 mb-4"></div>
 
                 <div class="pt-4 border-t border-gray-200 space-y-3">
-                    <h4 class="font-bold text-gray-700 text-sm">📍 ข้อมูลการจัดส่ง / การมารับแตง</h4>
+                    <h4 class="font-bold text-gray-700 text-sm flex items-center gap-1.5">📍 ข้อมูลการจัดส่ง / การมารับแตง</h4>
                     <div>
                         <label class="block text-xs font-medium text-gray-600 mb-1">ที่อยู่จัดส่ง / สถานที่รับสินค้า</label>
-                        <textarea id="checkout-address" rows="2" placeholder="กรอกที่อยู่ หรือระบุว่ามารับเองที่สวน..." required class="w-full px-3 py-2 text-sm border rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
+                        <textarea id="checkout-address" rows="2" placeholder="กรอกที่อยู่ หรือระบุว่ามารับเองที่สวน..." required class="w-full px-3.5 py-2.5 text-sm border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
                     </div>
                     <div>
                         <label class="block text-xs font-medium text-gray-600 mb-1">⏰ แจ้งเวลาที่จะมารับ หรือให้จัดส่ง</label>
-                        <input type="datetime-local" id="checkout-time" required class="w-full px-3 py-2 text-sm border rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                        <input type="datetime-local" id="checkout-time" required class="w-full px-3.5 py-2.5 text-sm border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                     </div>
                 </div>
             </div>
 
             <div class="mt-4 pt-4 border-t border-gray-200">
-                <div class="flex justify-between items-center mb-4">
-                    <span class="font-medium text-gray-600">ยอดรวมทั้งสิ้น:</span>
-                    <span id="cart-total-price" class="text-xl font-bold text-emerald-600">0 บาท</span>
+                <div class="flex justify-between items-center mb-4 bg-emerald-50/80 px-4 py-3 rounded-2xl">
+                    <span class="font-medium text-gray-700">ยอดรวมทั้งสิ้น:</span>
+                    <span id="cart-total-price" class="text-2xl font-bold text-emerald-600">0 บาท</span>
                 </div>
                 <div class="flex justify-end space-x-2">
-                    <button type="button" onclick="closeModal('cart-modal')" class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition">ปิด</button>
-                    <button type="button" onclick="checkout()" class="px-5 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition font-medium">ยืนยันการสั่งจอง</button>
+                    <button type="button" onclick="closeModal('cart-modal')" class="px-4 py-2.5 bg-gray-100 text-gray-700 rounded-xl hover:bg-gray-200 transition font-medium">ปิด</button>
+                    <button type="button" onclick="checkout()" class="px-6 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-xl hover:from-emerald-700 hover:to-teal-700 transition font-semibold shadow-md shadow-emerald-200">ยืนยันการสั่งจอง</button>
                 </div>
             </div>
         </div>
     </div>
 
     <!-- Modal: เข้าสู่ระบบ -->
-    <div id="login-modal" class="fixed inset-0 bg-black/50 hidden flex items-center justify-center z-50">
-        <div class="bg-white rounded-2xl p-8 max-w-md w-full mx-4 shadow-xl">
-            <div class="flex justify-between items-center mb-4">
-                <h3 class="text-2xl font-bold text-gray-800">เข้าสู่ระบบ</h3>
-                <button onclick="closeModal('login-modal')" class="text-gray-400 hover:text-gray-600 text-xl font-bold">&times;</button>
+    <div id="login-modal" class="fixed inset-0 bg-black/50 backdrop-blur-xs hidden flex items-center justify-center z-50">
+        <div class="bg-white rounded-3xl p-8 max-w-md w-full mx-4 shadow-2xl border border-emerald-100 animate-pop">
+            <div class="flex justify-between items-center mb-2">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-10 h-10 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-xl">🥒</span>
+                    <h3 class="text-2xl font-bold text-gray-800">เข้าสู่ระบบ</h3>
+                </div>
+                <button onclick="closeModal('login-modal')" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-500 flex items-center justify-center text-lg font-bold">&times;</button>
             </div>
+            <p class="text-xs text-gray-400 mb-5">เข้าสู่ระบบเพื่อสั่งจองแตงกวาและติดตามความคืบหน้าออเดอร์</p>
             <form onsubmit="login(event)" class="space-y-4">
                 <div>
                     <label class="block text-sm font-medium text-gray-600 mb-1">อีเมล</label>
-                    <input type="email" id="login-email" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                    <input type="email" id="login-email" placeholder="example@email.com" required class="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-600 mb-1">รหัสผ่าน</label>
-                    <input type="password" id="login-password" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                    <input type="password" id="login-password" placeholder="••••••••" required class="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                 </div>
                 <div class="flex justify-between items-center pt-2">
-                    <button type="button" onclick="closeModal('login-modal'); openModal('register-modal');" class="text-sm text-emerald-600 hover:underline">สมัครสมาชิก</button>
+                    <button type="button" onclick="closeModal('login-modal'); openModal('register-modal');" class="text-sm text-emerald-600 font-medium hover:underline">สมัครสมาชิกใหม่</button>
                     <div class="space-x-2">
                         <button type="button" onclick="closeModal('login-modal')" class="px-4 py-2 text-gray-500 hover:text-gray-700">ยกเลิก</button>
-                        <button type="submit" class="bg-emerald-600 text-white px-6 py-2 rounded-lg hover:bg-emerald-700 transition">เข้าสู่ระบบ</button>
+                        <button type="submit" class="bg-gradient-to-r from-emerald-600 to-teal-600 text-white px-6 py-2.5 rounded-xl hover:from-emerald-700 hover:to-teal-700 transition font-semibold shadow-md shadow-emerald-200">เข้าสู่ระบบ</button>
                     </div>
                 </div>
             </form>
@@ -234,30 +345,34 @@
     </div>
 
     <!-- Modal: สมัครสมาชิก -->
-    <div id="register-modal" class="fixed inset-0 bg-black/50 hidden flex items-center justify-center z-50">
-        <div class="bg-white rounded-2xl p-8 max-w-md w-full mx-4 shadow-xl">
-            <div class="flex justify-between items-center mb-4">
-                <h3 class="text-2xl font-bold text-gray-800">สมัครสมาชิกใหม่</h3>
-                <button onclick="closeModal('register-modal')" class="text-gray-400 hover:text-gray-600 text-xl font-bold">&times;</button>
+    <div id="register-modal" class="fixed inset-0 bg-black/50 backdrop-blur-xs hidden flex items-center justify-center z-50">
+        <div class="bg-white rounded-3xl p-8 max-w-md w-full mx-4 shadow-2xl border border-emerald-100 animate-pop">
+            <div class="flex justify-between items-center mb-2">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-10 h-10 rounded-2xl bg-lime-100 text-emerald-700 flex items-center justify-center text-xl">🌱</span>
+                    <h3 class="text-2xl font-bold text-gray-800">สมัครสมาชิกใหม่</h3>
+                </div>
+                <button onclick="closeModal('register-modal')" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-500 flex items-center justify-center text-lg font-bold">&times;</button>
             </div>
+            <p class="text-xs text-gray-400 mb-5">สร้างบัญชีลูกค้าฟรี เพื่อจองสินค้าและตรวจสอบสถานะได้ตลอดเวลา</p>
             <form onsubmit="register(event)" class="space-y-4">
                 <div>
                     <label class="block text-sm font-medium text-gray-600 mb-1">ชื่อ-นามสกุล / ชื่อร้านค้า</label>
-                    <input type="text" id="reg-name" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                    <input type="text" id="reg-name" placeholder="เช่น คุณสมชาย ใจดี" required class="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-600 mb-1">อีเมล</label>
-                    <input type="email" id="reg-email" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                    <input type="email" id="reg-email" placeholder="example@email.com" required class="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-600 mb-1">รหัสผ่าน</label>
-                    <input type="password" id="reg-password" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                    <input type="password" id="reg-password" placeholder="ตั้งรหัสผ่าน" required class="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                 </div>
                 <div class="flex justify-between items-center pt-2">
-                    <button type="button" onclick="closeModal('register-modal'); openModal('login-modal');" class="text-sm text-emerald-600 hover:underline">เข้าสู่ระบบ</button>
+                    <button type="button" onclick="closeModal('register-modal'); openModal('login-modal');" class="text-sm text-emerald-600 font-medium hover:underline">มีบัญชีแล้ว? เข้าสู่ระบบ</button>
                     <div class="space-x-2">
                         <button type="button" onclick="closeModal('register-modal')" class="px-4 py-2 text-gray-500 hover:text-gray-700">ยกเลิก</button>
-                        <button type="submit" class="bg-emerald-600 text-white px-6 py-2 rounded-lg hover:bg-emerald-700 transition">สมัครสมาชิก</button>
+                        <button type="submit" class="bg-gradient-to-r from-emerald-600 to-teal-600 text-white px-6 py-2.5 rounded-xl hover:from-emerald-700 hover:to-teal-700 transition font-semibold shadow-md shadow-emerald-200">สมัครสมาชิก</button>
                     </div>
                 </div>
             </form>
@@ -265,28 +380,68 @@
     </div>
 
     <!-- Modal: โปรไฟล์ผู้ใช้ -->
-    <div id="profile-modal" class="fixed inset-0 bg-black/50 hidden flex items-center justify-center z-50">
-        <div class="bg-white rounded-2xl p-8 max-w-md w-full mx-4 shadow-xl text-center">
-            <div class="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center text-3xl font-bold mx-auto mb-4" id="profile-avatar-large">U</div>
+    <div id="profile-modal" class="fixed inset-0 bg-black/50 backdrop-blur-xs hidden flex items-center justify-center z-50">
+        <div class="bg-white rounded-3xl p-8 max-w-md w-full mx-4 shadow-2xl border border-emerald-100 text-center animate-pop">
+            <div class="w-20 h-20 bg-gradient-to-br from-emerald-500 to-lime-500 text-white rounded-full flex items-center justify-center text-3xl font-bold mx-auto mb-4 shadow-lg shadow-emerald-200" id="profile-avatar-large">U</div>
             <h3 class="text-2xl font-bold text-gray-800" id="profile-name">-</h3>
             <p class="text-gray-500 text-sm mt-1" id="profile-email">-</p>
-            <p class="inline-block mt-2 px-3 py-1 bg-emerald-50 text-emerald-700 rounded-full text-xs font-semibold" id="profile-role">ลูกค้าทั่วไป</p>
+            <p class="inline-block mt-3 px-3.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full text-xs font-semibold" id="profile-role">ลูกค้าทั่วไป</p>
             
             <div class="mt-6 flex justify-center space-x-3">
-                <button type="button" onclick="closeModal('profile-modal')" class="px-5 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition">ปิด</button>
-                <button type="button" onclick="logout(); closeModal('profile-modal');" class="px-5 py-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition">ออกจากระบบ</button>
+                <button type="button" onclick="closeModal('profile-modal')" class="px-5 py-2.5 bg-gray-100 text-gray-700 rounded-xl hover:bg-gray-200 transition font-medium">ปิด</button>
+                <button type="button" onclick="logout(); closeModal('profile-modal');" class="px-5 py-2.5 bg-red-50 text-red-600 border border-red-200 rounded-xl hover:bg-red-100 transition font-medium">ออกจากระบบ</button>
             </div>
         </div>
     </div>
 
     <!-- JavaScript Controller -->
     <script>
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+
+            const styles = {
+                success: 'bg-emerald-900/95 text-white border-emerald-500',
+                info: 'bg-sky-900/95 text-white border-sky-400',
+                warning: 'bg-amber-900/95 text-white border-amber-400',
+                error: 'bg-rose-900/95 text-white border-rose-400'
+            };
+
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto border-l-4 px-4 py-3 rounded-2xl shadow-xl text-sm font-medium backdrop-blur-md animate-pop flex items-center justify-between gap-3 ${styles[type] || styles.success}`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(8px)';
+                toast.style.transition = 'all 0.25s ease';
+                setTimeout(() => toast.remove(), 260);
+            }, 3200);
+        }
+
+        function getProductVisual(cucumberType) {
+            if (cucumberType.includes('เล็ก') || cucumberType.includes('S')) {
+                return { gradient: 'from-lime-400 via-emerald-500 to-green-600', icon: '🥒', badge: 'ไซส์เล็ก กรอบพอดีคำ' };
+            }
+            if (cucumberType.includes('กลาง') || cucumberType.includes('M')) {
+                return { gradient: 'from-emerald-400 via-teal-500 to-emerald-700', icon: '🥗', badge: 'ไซส์กลาง ยอดนิยม' };
+            }
+            if (cucumberType.includes('ใหญ่') || cucumberType.includes('L')) {
+                return { gradient: 'from-teal-500 via-emerald-600 to-cyan-700', icon: '🌿', badge: 'ไซส์ใหญ่ เนื้อแน่น' };
+            }
+            if (cucumberType.includes('งอ')) {
+                return { gradient: 'from-amber-400 via-lime-500 to-emerald-600', icon: '🌱', badge: 'ทรงธรรมชาติ หายาก' };
+            }
+            return { gradient: 'from-green-400 via-emerald-500 to-teal-600', icon: '🥒', badge: 'สดใหม่จากสวน' };
+        }
+
         const ORDER_STAGES = [
-            { step: 1, key: 'pending', label: 'รอร้านยืนยันสินค้า', badgeClass: 'bg-yellow-100 text-yellow-800', note: 'คำสั่งซื้อถูกส่งไปยังร้านแล้ว รอแอดมินตรวจสอบและยืนยันสินค้า' },
-            { step: 2, key: 'confirmed', label: 'ยืนยันสินค้าแล้ว', badgeClass: 'bg-sky-100 text-sky-800', note: 'ร้านยืนยันรายการสินค้าและยอดสั่งซื้อเรียบร้อยแล้ว' },
-            { step: 3, key: 'preparing', label: 'กำลังเก็บ/จัดเตรียมสินค้า', badgeClass: 'bg-indigo-100 text-indigo-800', note: 'กำลังคัดแยก ชั่งน้ำหนัก และแพ็กแตงกวาสดใหม่จากสวน' },
-            { step: 4, key: 'shipping', label: 'กำลังจัดส่ง / พร้อมรับสินค้า', badgeClass: 'bg-purple-100 text-purple-800', note: 'สินค้าพร้อมส่งมอบหรือรอรับตามเวลาที่นัดหมาย' },
-            { step: 5, key: 'completed', label: 'จัดส่งสินค้าแล้ว (สำเร็จ)', badgeClass: 'bg-emerald-100 text-emerald-800', note: 'ส่งมอบสินค้าเรียบร้อย ขอบคุณที่อุดหนุนครับ' }
+            { step: 1, key: 'pending', label: 'รอร้านยืนยันสินค้า', badgeClass: 'bg-amber-100 text-amber-800 border border-amber-200', note: 'คำสั่งซื้อถูกส่งไปยังร้านแล้ว รอแอดมินตรวจสอบและยืนยันสินค้า' },
+            { step: 2, key: 'confirmed', label: 'ยืนยันสินค้าแล้ว', badgeClass: 'bg-sky-100 text-sky-800 border border-sky-200', note: 'ร้านยืนยันรายการสินค้าและยอดสั่งซื้อเรียบร้อยแล้ว' },
+            { step: 3, key: 'preparing', label: 'กำลังเก็บ/จัดเตรียมสินค้า', badgeClass: 'bg-indigo-100 text-indigo-800 border border-indigo-200', note: 'กำลังคัดแยก ชั่งน้ำหนัก และแพ็กแตงกวาสดใหม่จากสวน' },
+            { step: 4, key: 'shipping', label: 'กำลังจัดส่ง / พร้อมรับสินค้า', badgeClass: 'bg-purple-100 text-purple-800 border border-purple-200', note: 'สินค้าพร้อมส่งมอบหรือรอรับตามเวลาที่นัดหมาย' },
+            { step: 5, key: 'completed', label: 'จัดส่งสินค้าแล้ว (สำเร็จ)', badgeClass: 'bg-emerald-100 text-emerald-800 border border-emerald-200', note: 'ส่งมอบสินค้าเรียบร้อย ขอบคุณที่อุดหนุนครับ' }
         ];
 
         function normalizeOrderStage(order) {
@@ -388,7 +543,7 @@
 
             let users = JSON.parse(localStorage.getItem('users')) || [];
             if(users.some(u => u.email === email)) {
-                alert('อีเมลนี้ถูกใช้งานแล้ว กรุณาใช้อีเมลอื่น');
+                showToast('อีเมลนี้ถูกใช้งานแล้ว กรุณาใช้อีเมลอื่น', 'warning');
                 return;
             }
 
@@ -396,12 +551,11 @@
             users.push(newUser);
             localStorage.setItem('users', JSON.stringify(users));
             
-            alert('สมัครสมาชิกสำเร็จ!');
             closeModal('register-modal');
-            
             currentUser = newUser;
             localStorage.setItem('currentUser', JSON.stringify(currentUser));
             updateUI();
+            showToast(`สมัครสมาชิกสำเร็จ! ยินดีต้อนรับคุณ ${name}`, 'success');
         }
 
         function login(event) {
@@ -416,11 +570,11 @@
                 currentUser = user;
                 syncUserBookingsWithLatestPrices();
                 localStorage.setItem('currentUser', JSON.stringify(currentUser));
-                alert(`ยินดีต้อนรับคุณ ${user.name} เข้าสู่ระบบ`);
                 closeModal('login-modal');
                 updateUI();
+                showToast(`ยินดีต้อนรับคุณ ${user.name} เข้าสู่ระบบ`, 'success');
             } else {
-                alert('อีเมลหรือรหัสผ่านไม่ถูกต้อง');
+                showToast('อีเมลหรือรหัสผ่านไม่ถูกต้อง', 'error');
             }
         }
 
@@ -428,7 +582,7 @@
             currentUser = null;
             localStorage.removeItem('currentUser');
             updateUI();
-            alert('ออกจากระบบเรียบร้อยแล้ว');
+            showToast('ออกจากระบบเรียบร้อยแล้ว', 'info');
         }
 
         function updateUI() {
@@ -438,47 +592,51 @@
             const customerView = document.getElementById('customer-view');
             const adminView = document.getElementById('admin-view');
             const bookingSection = document.getElementById('booking-section');
+            const heroTrackBtn = document.getElementById('hero-track-btn');
 
             if(currentUser) {
                 syncUserBookingsWithLatestPrices();
                 const initial = currentUser.name ? currentUser.name.charAt(0).toUpperCase() : 'U';
 
                 authNav.innerHTML = `
-                    <div onclick="openProfileModal()" class="flex items-center space-x-2 bg-emerald-50 hover:bg-emerald-100 cursor-pointer px-3 py-1.5 rounded-full transition border border-emerald-200">
-                        <div class="w-8 h-8 bg-emerald-600 text-white rounded-full flex items-center justify-center font-bold text-sm">
+                    <div onclick="openProfileModal()" class="flex items-center space-x-2 bg-emerald-50 hover:bg-emerald-100 cursor-pointer px-3 py-1.5 rounded-2xl transition border border-emerald-200">
+                        <div class="w-8 h-8 bg-gradient-to-br from-emerald-600 to-teal-600 text-white rounded-xl flex items-center justify-center font-bold text-sm shadow-xs">
                             ${initial}
                         </div>
-                        <span class="text-gray-700 font-medium text-sm hidden md:inline">${currentUser.name}</span>
+                        <span class="text-gray-700 font-semibold text-sm hidden md:inline">${currentUser.name}</span>
                     </div>
-                    <button onclick="logout()" class="text-red-500 hover:text-red-700 text-sm font-medium px-2 py-1">ออกจากระบบ</button>
+                    <button onclick="logout()" class="text-rose-500 hover:bg-rose-50 text-sm font-medium px-3 py-1.5 rounded-xl transition">ออกจากระบบ</button>
                 `;
 
                 if (currentUser.role === 'admin') {
                     customerView.classList.add('hidden');
                     adminView.classList.remove('hidden');
                     cartIconContainer.classList.add('hidden');
+                    if (heroTrackBtn) heroTrackBtn.classList.add('hidden');
                     renderAdminProducts();
                     renderAdminOrders();
                 } else {
                     customerView.classList.remove('hidden');
                     adminView.classList.add('hidden');
                     cartIconContainer.classList.remove('hidden');
-                    statusBanner.className = "text-sm bg-emerald-100 text-emerald-800 px-4 py-2 rounded-lg shadow-sm";
-                    statusBanner.innerHTML = `✅ เข้าสู่ระบบแล้วในนาม <b>${currentUser.name}</b> สามารถสั่งจองได้ทันที`;
+                    if (heroTrackBtn) heroTrackBtn.classList.remove('hidden');
+                    statusBanner.className = "text-sm bg-emerald-50 text-emerald-800 border border-emerald-200 px-4 py-2.5 rounded-2xl shadow-sm";
+                    statusBanner.innerHTML = `✅ เข้าสู่ระบบแล้วในนาม <b>${currentUser.name}</b> พร้อมสั่งจองทันที`;
                     bookingSection.classList.remove('hidden');
                     updateCartBadge();
                     renderCustomerOrders();
                 }
             } else {
                 authNav.innerHTML = `
-                    <button onclick="openModal('login-modal')" class="text-gray-600 hover:text-emerald-600 font-medium px-3 py-1.5 text-sm">เข้าสู่ระบบ</button>
-                    <button onclick="openModal('register-modal')" class="bg-emerald-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-emerald-700 transition font-medium">สมัครสมาชิก</button>
+                    <button onclick="openModal('login-modal')" class="text-gray-600 hover:text-emerald-600 font-semibold px-3.5 py-2 text-sm rounded-xl hover:bg-emerald-50/70 transition">เข้าสู่ระบบ</button>
+                    <button onclick="openModal('register-modal')" class="bg-gradient-to-r from-emerald-600 to-teal-600 text-white px-4 py-2 rounded-xl text-sm hover:from-emerald-700 hover:to-teal-700 transition font-semibold shadow-sm shadow-emerald-200">สมัครสมาชิก</button>
                 `;
                 
                 customerView.classList.remove('hidden');
                 adminView.classList.add('hidden');
                 cartIconContainer.classList.add('hidden');
-                statusBanner.className = "text-sm bg-yellow-100 text-yellow-800 px-4 py-2 rounded-lg shadow-sm";
+                if (heroTrackBtn) heroTrackBtn.classList.add('hidden');
+                statusBanner.className = "text-sm bg-amber-50 text-amber-800 border border-amber-200 px-4 py-2.5 rounded-2xl shadow-sm";
                 statusBanner.innerHTML = "⚠️ กรุณาเข้าสู่ระบบก่อนทำการซื้อหรือจองสินค้า";
                 bookingSection.classList.add('hidden');
             }
@@ -500,6 +658,14 @@
             openModal('profile-modal');
         }
 
+        function changeProductQtyInput(productId, delta, maxStock) {
+            const input = document.getElementById(`qty-${productId}`);
+            if (!input || input.disabled) return;
+            const current = parseInt(input.value, 10) || 1;
+            const next = Math.min(Math.max(1, maxStock), Math.max(1, current + delta));
+            input.value = next;
+        }
+
         function renderProducts() {
             const productList = document.getElementById('product-list');
             if(!productList) return;
@@ -509,31 +675,54 @@
 
             products.forEach(p => {
                 const isOutOfStock = Number(p.stock) <= 0;
+                const visual = getProductVisual(p.cucumberType || '');
+                const safeId = p.id || p.name;
+
                 productList.innerHTML += `
-                    <div class="bg-white rounded-xl shadow-sm overflow-hidden border border-emerald-100 hover:shadow-md transition flex flex-col p-5">
-                        <div class="flex items-center justify-between mb-3">
-                            <span class="text-xs bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-full font-semibold">🥒 ${p.cucumberType}</span>
-                        </div>
-                        <div class="flex flex-col flex-grow justify-between">
-                            <div>
-                                <span class="text-xs text-gray-400 font-medium">${p.tag}</span>
-                                <h3 class="font-bold text-lg mt-1 text-gray-800">${p.name}</h3>
-                                <p class="text-gray-500 text-sm mt-1">${p.desc}</p>
-                                <p class="text-xs text-gray-400 mt-3">คงเหลือ: <span class="font-bold ${isOutOfStock ? 'text-red-500' : 'text-emerald-600'}">${p.stock}</span> กก.</p>
+                    <div class="group bg-white rounded-3xl shadow-sm overflow-hidden border border-emerald-100/90 hover:shadow-xl hover:shadow-emerald-900/10 hover:-translate-y-1.5 transition-all duration-300 flex flex-col">
+                        <!-- Visual Top Header -->
+                        <div class="relative h-32 bg-gradient-to-br ${visual.gradient} p-4 flex flex-col justify-between text-white overflow-hidden">
+                            <div class="absolute -right-4 -bottom-5 text-7xl opacity-25 group-hover:scale-110 group-hover:rotate-6 transition-transform duration-300 select-none">
+                                ${visual.icon}
                             </div>
-                            <div class="mt-4 pt-4 border-t border-gray-100 flex flex-col gap-3">
+                            <div class="flex items-center justify-between gap-2 relative z-10">
+                                <span class="text-[11px] bg-white/25 backdrop-blur-xs px-2.5 py-1 rounded-full font-semibold border border-white/20">
+                                    ${p.cucumberType}
+                                </span>
+                                <span class="text-[11px] px-2.5 py-0.5 rounded-full font-semibold ${isOutOfStock ? 'bg-rose-500 text-white' : 'bg-black/20 text-white'}">
+                                    ${isOutOfStock ? 'หมดชั่วคราว' : `เหลือ ${p.stock} กก.`}
+                                </span>
+                            </div>
+                            <div class="relative z-10 flex items-center gap-2">
+                                <span class="text-3xl drop-shadow-xs">${visual.icon}</span>
+                                <span class="text-xs font-medium text-white/95">${visual.badge}</span>
+                            </div>
+                        </div>
+
+                        <!-- Card Content -->
+                        <div class="p-5 flex flex-col flex-grow justify-between">
+                            <div>
+                                <span class="inline-block text-[11px] text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-md font-semibold">${p.tag}</span>
+                                <h3 class="font-bold text-lg mt-2 text-gray-800 group-hover:text-emerald-700 transition-colors">${p.name}</h3>
+                                <p class="text-gray-500 text-sm mt-1.5 leading-relaxed">${p.desc}</p>
+                            </div>
+
+                            <div class="mt-5 pt-4 border-t border-gray-100 flex flex-col gap-3.5">
                                 <div class="flex justify-between items-center">
                                     <div>
-                                        <span class="text-emerald-600 font-bold text-lg">${p.price} บาท</span>
-                                        <span class="text-xs text-gray-400 block">/ กิโลกรัม</span>
+                                        <div class="flex items-baseline gap-1">
+                                            <span class="text-emerald-600 font-bold text-2xl">${p.price}</span>
+                                            <span class="text-xs font-semibold text-gray-500">บาท/กก.</span>
+                                        </div>
                                     </div>
-                                    <div class="flex items-center space-x-1">
-                                        <label class="text-xs text-gray-500">กก.:</label>
-                                        <input type="number" id="qty-${p.name}" min="1" max="${Math.max(1, p.stock)}" value="1" ${isOutOfStock ? 'disabled' : ''} class="w-14 text-center border rounded px-1 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-emerald-500 disabled:bg-gray-100">
+                                    <div class="flex items-center bg-gray-50 border border-gray-200 rounded-xl p-0.5">
+                                        <button type="button" onclick="changeProductQtyInput('${safeId}', -1, ${p.stock})" ${isOutOfStock ? 'disabled' : ''} class="w-7 h-7 rounded-lg hover:bg-white text-gray-600 font-bold text-sm transition disabled:opacity-40">-</button>
+                                        <input type="number" id="qty-${safeId}" min="1" max="${Math.max(1, p.stock)}" value="1" ${isOutOfStock ? 'disabled' : ''} class="w-10 text-center bg-transparent text-sm font-bold text-gray-800 focus:outline-none disabled:text-gray-400">
+                                        <button type="button" onclick="changeProductQtyInput('${safeId}', 1, ${p.stock})" ${isOutOfStock ? 'disabled' : ''} class="w-7 h-7 rounded-lg hover:bg-white text-emerald-600 font-bold text-sm transition disabled:opacity-40">+</button>
                                     </div>
                                 </div>
-                                <button onclick="handleBooking('${p.name}')" ${isOutOfStock ? 'disabled' : ''} class="w-full py-2 rounded-lg text-sm transition font-medium ${isOutOfStock ? 'bg-gray-300 text-gray-500 cursor-not-allowed' : 'bg-emerald-600 text-white hover:bg-emerald-700'}">
-                                    ${isOutOfStock ? 'สินค้าหมดสต็อก' : 'จอง / ซื้อสินค้า'}
+                                <button onclick="handleBooking('${p.name}', '${safeId}')" ${isOutOfStock ? 'disabled' : ''} class="w-full py-2.5 rounded-xl text-sm transition font-semibold shadow-sm ${isOutOfStock ? 'bg-gray-200 text-gray-400 cursor-not-allowed' : 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white hover:from-emerald-700 hover:to-teal-700 shadow-emerald-200 cursor-pointer'}">
+                                    ${isOutOfStock ? 'สินค้าหมดสต็อก' : '🛒 เพิ่มลงตะกร้า / จองสินค้า'}
                                 </button>
                             </div>
                         </div>
@@ -553,18 +742,18 @@
 
             let products = JSON.parse(localStorage.getItem('products')) || [];
             if(products.some(p => p.name === name)) {
-                alert('❌ มีชื่อสินค้านี้อยู่แล้วในระบบ');
+                showToast('มีชื่อสินค้านี้อยู่แล้วในระบบ', 'warning');
                 return;
             }
 
             products.push({ id: 'p_' + Date.now(), cucumberType, name, tag, price, stock, desc });
             localStorage.setItem('products', JSON.stringify(products));
 
-            alert('✅ เพิ่มสินค้าสำเร็จ!');
             closeModal('add-product-modal');
             renderProducts();
             renderAdminProducts();
             event.target.reset();
+            showToast(`เพิ่มสินค้า "${name}" สำเร็จ!`, 'success');
         }
 
         function renderAdminProducts() {
@@ -575,33 +764,33 @@
             container.innerHTML = '';
 
             if(products.length === 0) {
-                container.innerHTML = `<tr><td colspan="5" class="text-center py-4 text-gray-400">ยังไม่มีสินค้าในระบบ</td></tr>`;
+                container.innerHTML = `<tr><td colspan="5" class="text-center py-6 text-gray-400">ยังไม่มีสินค้าในระบบ</td></tr>`;
                 return;
             }
 
             products.forEach((p, index) => {
                 container.innerHTML += `
-                    <tr class="border-b hover:bg-gray-50">
-                        <td class="py-3 px-3 font-semibold text-emerald-700">${p.cucumberType}</td>
-                        <td class="py-3 px-3 font-medium">${p.name}<br><span class="text-xs text-gray-400">${p.tag}</span></td>
-                        <td class="py-3 px-3">
-                            <div class="flex items-center space-x-2">
-                                <button onclick="adjustPrice('${p.name}', -5)" class="bg-red-100 hover:bg-red-200 text-red-700 font-bold w-7 h-7 rounded flex items-center justify-center transition" title="ลดราคา 5 บาท">-</button>
-                                <input type="number" id="admin-price-${index}" value="${p.price}" min="1" class="w-16 text-center border rounded px-1 py-1 text-sm font-bold text-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-500">
-                                <button onclick="adjustPrice('${p.name}', 5)" class="bg-emerald-100 hover:bg-emerald-200 text-emerald-700 font-bold w-7 h-7 rounded flex items-center justify-center transition" title="เพิ่มราคา 5 บาท">+</button>
-                                <button onclick="saveAdminPrice('${p.name}', ${index})" class="bg-gray-800 hover:bg-gray-900 text-white text-xs px-2.5 py-1.5 rounded transition">บันทึก</button>
+                    <tr class="border-b border-gray-100 hover:bg-emerald-50/30 transition">
+                        <td class="py-3.5 px-3 font-semibold text-emerald-700">${p.cucumberType}</td>
+                        <td class="py-3.5 px-3 font-medium">${p.name}<br><span class="text-xs text-gray-400">${p.tag}</span></td>
+                        <td class="py-3.5 px-3">
+                            <div class="flex items-center space-x-1.5">
+                                <button onclick="adjustPrice('${p.name}', -5)" class="bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold w-7 h-7 rounded-lg flex items-center justify-center transition" title="ลดราคา 5 บาท">-</button>
+                                <input type="number" id="admin-price-${index}" value="${p.price}" min="1" class="w-16 text-center border border-gray-200 rounded-lg px-1 py-1 text-sm font-bold text-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-500">
+                                <button onclick="adjustPrice('${p.name}', 5)" class="bg-emerald-100 hover:bg-emerald-200 text-emerald-700 font-bold w-7 h-7 rounded-lg flex items-center justify-center transition" title="เพิ่มราคา 5 บาท">+</button>
+                                <button onclick="saveAdminPrice('${p.name}', ${index})" class="bg-gray-800 hover:bg-gray-900 text-white text-xs px-2.5 py-1.5 rounded-lg transition">บันทึก</button>
                             </div>
                         </td>
-                        <td class="py-3 px-3">
-                            <div class="flex items-center space-x-2">
-                                <button onclick="adjustStock('${p.name}', -5)" class="bg-red-100 hover:bg-red-200 text-red-700 font-bold w-7 h-7 rounded flex items-center justify-center transition" title="ลดสต็อก 5 กก.">-</button>
-                                <input type="number" id="admin-stock-${index}" value="${p.stock}" min="0" class="w-16 text-center border rounded px-1 py-1 text-sm font-bold text-gray-800 focus:outline-none focus:ring-1 focus:ring-emerald-500">
-                                <button onclick="adjustStock('${p.name}', 5)" class="bg-emerald-100 hover:bg-emerald-200 text-emerald-700 font-bold w-7 h-7 rounded flex items-center justify-center transition" title="เพิ่มสต็อก 5 กก.">+</button>
-                                <button onclick="saveAdminStock('${p.name}', ${index})" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-2.5 py-1.5 rounded transition">บันทึก</button>
+                        <td class="py-3.5 px-3">
+                            <div class="flex items-center space-x-1.5">
+                                <button onclick="adjustStock('${p.name}', -5)" class="bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold w-7 h-7 rounded-lg flex items-center justify-center transition" title="ลดสต็อก 5 กก.">-</button>
+                                <input type="number" id="admin-stock-${index}" value="${p.stock}" min="0" class="w-16 text-center border border-gray-200 rounded-lg px-1 py-1 text-sm font-bold text-gray-800 focus:outline-none focus:ring-1 focus:ring-emerald-500">
+                                <button onclick="adjustStock('${p.name}', 5)" class="bg-emerald-100 hover:bg-emerald-200 text-emerald-700 font-bold w-7 h-7 rounded-lg flex items-center justify-center transition" title="เพิ่มสต็อก 5 กก.">+</button>
+                                <button onclick="saveAdminStock('${p.name}', ${index})" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-2.5 py-1.5 rounded-lg transition">บันทึก</button>
                             </div>
                         </td>
-                        <td class="py-3 px-3">
-                            <button onclick="deleteProduct('${p.name}')" class="text-red-500 hover:text-red-700 text-xs bg-red-50 px-2.5 py-1.5 rounded transition">ลบสินค้า</button>
+                        <td class="py-3.5 px-3">
+                            <button onclick="deleteProduct('${p.name}')" class="text-rose-600 hover:bg-rose-100 text-xs bg-rose-50 px-3 py-1.5 rounded-lg font-medium transition">ลบสินค้า</button>
                         </td>
                     </tr>
                 `;
@@ -625,7 +814,7 @@
             const newPrice = parseInt(inputVal);
 
             if(isNaN(newPrice) || newPrice < 1) {
-                alert('⚠️ กรุณากรอกราคาให้ถูกต้อง (มากกว่า 0)');
+                showToast('กรุณากรอกราคาให้ถูกต้อง (มากกว่า 0)', 'warning');
                 return;
             }
 
@@ -637,7 +826,7 @@
                 syncUserBookingsWithLatestPrices();
                 renderProducts();
                 renderAdminProducts();
-                alert(`✅ อัปเดตราคา "${productName}" เป็น ${newPrice} บาท/กก. เรียบร้อยแล้ว`);
+                showToast(`อัปเดตราคา "${productName}" เป็น ${newPrice} บาท/กก.`, 'success');
             }
         }
 
@@ -657,7 +846,7 @@
             const newStock = parseInt(inputVal);
 
             if(isNaN(newStock) || newStock < 0) {
-                alert('⚠️ กรุณากรอกจำนวนสต็อกให้ถูกต้อง (0 ขึ้นไป)');
+                showToast('กรุณากรอกจำนวนสต็อกให้ถูกต้อง (0 ขึ้นไป)', 'warning');
                 return;
             }
 
@@ -668,7 +857,7 @@
                 localStorage.setItem('products', JSON.stringify(products));
                 renderProducts();
                 renderAdminProducts();
-                alert(`✅ อัปเดตสต็อก "${productName}" เป็น ${newStock} กก. เรียบร้อยแล้ว`);
+                showToast(`อัปเดตสต็อก "${productName}" เป็น ${newStock} กก.`, 'success');
             }
         }
 
@@ -681,17 +870,17 @@
 
             renderProducts();
             renderAdminProducts();
-            alert('ลบสินค้าเรียบร้อยแล้ว');
+            showToast('ลบสินค้าเรียบร้อยแล้ว', 'info');
         }
 
-        function handleBooking(productName) {
+        function handleBooking(productName, safeId) {
             if(!currentUser) {
-                alert('⚠️ กรุณาสมัครสมาชิกหรือเข้าสู่ระบบก่อนทำการจองแตงกวา');
+                showToast('กรุณาเข้าสู่ระบบก่อนทำการจองแตงกวา', 'warning');
                 openModal('login-modal');
                 return;
             }
 
-            const qtyInput = document.getElementById(`qty-${productName}`);
+            const qtyInput = document.getElementById(`qty-${safeId || productName}`);
             const qty = parseInt(qtyInput ? qtyInput.value : 1);
 
             let products = JSON.parse(localStorage.getItem('products')) || [];
@@ -699,7 +888,7 @@
             const price = product ? Number(product.price) : 0;
 
             if (!product || product.stock < qty) {
-                alert(`❌ สินค้าไม่เพียงพอ! ในสต็อกเหลือเพียง ${product ? product.stock : 0} กิโลกรัม`);
+                showToast(`สินค้าไม่เพียงพอ! เหลือเพียง ${product ? product.stock : 0} กก.`, 'error');
                 return;
             }
 
@@ -711,7 +900,7 @@
             let existingItem = currentUser.bookings.find(item => item.productName === productName);
             if (existingItem) {
                 if (product.stock < existingItem.qty + qty) {
-                    alert(`❌ จำนวนรวมในตะกร้าเกินสต็อกคงเหลือ (${product.stock} กก.)`);
+                    showToast(`จำนวนรวมในตะกร้าเกินสต็อกคงเหลือ (${product.stock} กก.)`, 'warning');
                     return;
                 }
                 existingItem.qty += qty;
@@ -734,7 +923,7 @@
             localStorage.setItem('currentUser', JSON.stringify(currentUser));
 
             updateCartBadge();
-            alert(`🎉 เพิ่ม "${productName}" จำนวน ${qty} กก. (ราคา ${price} บาท/กก.) ลงในตะกร้าแล้ว!`);
+            showToast(`เพิ่ม "${productName}" ${qty} กก. ลงในตะกร้าแล้ว!`, 'success');
         }
 
         function renderCartModal() {
@@ -743,7 +932,7 @@
             container.innerHTML = '';
 
             if (!currentUser || !currentUser.bookings || currentUser.bookings.length === 0) {
-                container.innerHTML = `<p class="text-gray-400 text-center py-6">ตะกร้าของคุณยังว่างเปล่า</p>`;
+                container.innerHTML = `<div class="text-gray-400 text-center py-8 text-sm">🛒 ตะกร้าของคุณยังว่างเปล่า</div>`;
                 totalPriceEl.innerText = `0 บาท`;
                 return;
             }
@@ -754,12 +943,12 @@
                 let subtotal = currentUnitPrice * item.qty;
                 total += subtotal;
                 container.innerHTML += `
-                    <div class="py-2.5 flex justify-between items-center">
+                    <div class="py-3 flex justify-between items-center">
                         <div>
                             <h4 class="font-bold text-gray-800 text-sm">${item.productName}</h4>
-                            <p class="text-xs text-gray-500">${currentUnitPrice} บาท x ${item.qty} กก. = <span class="text-emerald-600 font-semibold">${subtotal} บาท</span></p>
+                            <p class="text-xs text-gray-500 mt-0.5">${currentUnitPrice} บาท × ${item.qty} กก. = <span class="text-emerald-600 font-bold">${subtotal} บาท</span></p>
                         </div>
-                        <button onclick="removeFromCart(${index})" class="text-red-400 hover:text-red-600 text-sm font-bold px-2">&times; ลบ</button>
+                        <button onclick="removeFromCart(${index})" class="text-rose-500 hover:bg-rose-50 text-xs font-semibold px-2.5 py-1.5 rounded-lg transition">&times; ลบ</button>
                     </div>
                 `;
             });
@@ -784,7 +973,7 @@
 
         function checkout() {
             if (!currentUser || !currentUser.bookings || currentUser.bookings.length === 0) {
-                alert('ตะกร้าของคุณว่างเปล่า');
+                showToast('ตะกร้าของคุณว่างเปล่า', 'warning');
                 return;
             }
 
@@ -794,13 +983,13 @@
             const pickupTime = document.getElementById('checkout-time').value;
 
             if (!address) {
-                alert('⚠️ กรุณากรอกที่อยู่จัดส่ง หรือสถานที่รับสินค้า');
+                showToast('กรุณากรอกที่อยู่จัดส่ง หรือสถานที่รับสินค้า', 'warning');
                 document.getElementById('checkout-address').focus();
                 return;
             }
 
             if (!pickupTime) {
-                alert('⚠️ กรุณาระบุเวลาที่จะมารับ หรือให้จัดส่ง');
+                showToast('กรุณาระบุเวลาที่จะมารับ หรือให้จัดส่ง', 'warning');
                 document.getElementById('checkout-time').focus();
                 return;
             }
@@ -810,7 +999,7 @@
             for (let item of currentUser.bookings) {
                 let prod = products.find(p => p.name === item.productName);
                 if (!prod || prod.stock < item.qty) {
-                    alert(`❌ สินค้า "${item.productName}" มีสต็อกไม่เพียงพอแล้ว (เหลือ ${prod ? prod.stock : 0} กก.)`);
+                    showToast(`สินค้า "${item.productName}" มีสต็อกไม่เพียงพอ (เหลือ ${prod ? prod.stock : 0} กก.)`, 'error');
                     return;
                 }
             }
@@ -871,7 +1060,7 @@
             renderProducts();
             renderCustomerOrders();
 
-            alert(`🎉 สั่งซื้อสำเร็จ! ส่งข้อมูลไปยังเจ้าของเว็บเรียบร้อยแล้ว เลขที่ออเดอร์: ${orderId}`);
+            showToast(`สั่งซื้อสำเร็จ! เลขออเดอร์ ${orderId} ส่งให้ร้านแล้ว`, 'success');
         }
 
         function renderCustomerOrders() {
@@ -883,8 +1072,9 @@
 
             if(myOrders.length === 0) {
                 container.innerHTML = `
-                    <div class="bg-white rounded-xl shadow-sm border border-emerald-100 p-8 text-center text-gray-400 text-sm">
-                        ยังไม่มีประวัติการสั่งซื้อ
+                    <div class="bg-white/90 rounded-3xl shadow-sm border border-emerald-100 p-10 text-center text-gray-400 text-sm">
+                        <div class="text-3xl mb-2">📭</div>
+                        ยังไม่มีประวัติการสั่งซื้อ เริ่มเลือกแตงกวาสดๆ ด้านบนได้เลยครับ
                     </div>
                 `;
                 return;
@@ -892,22 +1082,29 @@
 
             container.innerHTML = myOrders.map((order) => {
                 const currentStage = normalizeOrderStage(order);
+                const progressPercent = Math.round(((currentStage.step - 1) / (ORDER_STAGES.length - 1)) * 100);
+
                 const itemsDesc = (order.items || []).map(i =>
-                    `<span class="inline-block bg-gray-100 text-gray-800 px-2.5 py-1 rounded-md text-xs mr-1.5 mb-1">${i.productName} <b>${i.qty} กก.</b> (${i.price}฿/กก.)</span>`
+                    `<span class="inline-flex items-center gap-1 bg-emerald-50/80 text-gray-800 border border-emerald-100 px-3 py-1 rounded-xl text-xs mr-1.5 mb-1">🥒 ${i.productName} <b class="text-emerald-700">${i.qty} กก.</b> (${i.price}฿/กก.)</span>`
                 ).join('');
 
                 const stepsHtml = ORDER_STAGES.map((st) => {
                     const isDone = currentStage.step > st.step;
                     const isCurrent = currentStage.step === st.step;
+                    const cardClass = isDone
+                        ? 'bg-emerald-50/70 border-emerald-200'
+                        : isCurrent
+                            ? 'bg-white border-emerald-500 shadow-sm ring-2 ring-emerald-100'
+                            : 'bg-gray-50/70 border-gray-100';
                     const circleClass = isDone
                         ? 'bg-emerald-600 text-white border-emerald-600'
                         : isCurrent
-                            ? 'bg-emerald-100 text-emerald-800 border-emerald-500 ring-2 ring-emerald-200'
-                            : 'bg-gray-100 text-gray-400 border-gray-200';
+                            ? 'bg-emerald-500 text-white border-emerald-500 animate-pulse'
+                            : 'bg-gray-200 text-gray-500 border-gray-200';
                     const textClass = isDone || isCurrent ? 'text-gray-800 font-semibold' : 'text-gray-400';
 
                     return `
-                        <div class="flex items-center gap-2 bg-gray-50/80 border border-gray-100 rounded-lg px-2.5 py-2">
+                        <div class="flex items-center gap-2.5 border rounded-2xl px-3 py-2.5 transition ${cardClass}">
                             <span class="w-6 h-6 rounded-full border text-xs font-bold flex items-center justify-center shrink-0 ${circleClass}">
                                 ${isDone ? '✓' : st.step}
                             </span>
@@ -917,36 +1114,39 @@
                 }).join('');
 
                 return `
-                    <div class="bg-white rounded-xl shadow-sm border border-emerald-100 p-5">
-                        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-2 pb-3 border-b border-gray-100">
+                    <div class="bg-white/95 backdrop-blur-xs rounded-3xl shadow-sm hover:shadow-md transition border border-emerald-100 p-6">
+                        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pb-4 border-b border-gray-100">
                             <div>
                                 <div class="flex items-center gap-2 flex-wrap">
-                                    <span class="font-bold text-emerald-700 text-base">${order.orderId}</span>
-                                    <span class="text-xs text-gray-400">• สั่งเมื่อ ${order.date}</span>
-                                    ${order.confirmedAt ? `<span class="text-xs text-sky-700 bg-sky-50 px-2 py-0.5 rounded-full">✓ ยืนยันสินค้าแล้ว (${order.confirmedAt})</span>` : ''}
+                                    <span class="font-bold text-emerald-700 text-base bg-emerald-50 px-3 py-0.5 rounded-lg">${order.orderId}</span>
+                                    <span class="text-xs text-gray-400">สั่งเมื่อ ${order.date}</span>
+                                    ${order.confirmedAt ? `<span class="text-xs font-semibold text-sky-700 bg-sky-50 border border-sky-200 px-2.5 py-0.5 rounded-full">✓ ร้านยืนยันสินค้าแล้ว (${order.confirmedAt})</span>` : ''}
                                 </div>
-                                <div class="mt-2">${itemsDesc}</div>
+                                <div class="mt-2.5">${itemsDesc}</div>
                             </div>
                             <div class="flex items-center md:flex-col md:items-end justify-between gap-2">
-                                <span class="px-3 py-1 rounded-full text-xs font-semibold ${currentStage.badgeClass}">
+                                <span class="px-3.5 py-1 rounded-full text-xs font-semibold ${currentStage.badgeClass}">
                                     ${currentStage.label}
                                 </span>
-                                <span class="text-lg font-bold text-gray-800">${order.total} บาท</span>
+                                <span class="text-xl font-bold text-gray-800">${order.total} <span class="text-xs font-normal text-gray-500">บาท</span></span>
                             </div>
                         </div>
 
-                        <!-- ความคืบหน้าของสินค้า -->
-                        <div class="mt-3">
-                            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-2">
-                                <span class="text-xs font-bold text-emerald-800">🚚 ความคืบหน้าสินค้า: ${currentStage.note}</span>
-                                <span class="text-xs text-gray-400">อัปเดตล่าสุด: ${order.updatedAt || order.date}</span>
+                        <!-- Progress Bar & Stepper ความคืบหน้าของสินค้า -->
+                        <div class="mt-4 bg-gradient-to-br from-emerald-50/50 to-sky-50/40 rounded-2xl p-4 border border-emerald-100/80">
+                            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-2.5">
+                                <span class="text-xs font-bold text-emerald-900">🚚 ความคืบหน้าสินค้า: ${currentStage.note}</span>
+                                <span class="text-[11px] text-gray-500">อัปเดตล่าสุด: ${order.updatedAt || order.date}</span>
+                            </div>
+                            <div class="w-full h-2 bg-gray-200/80 rounded-full overflow-hidden mb-3">
+                                <div class="h-full bg-gradient-to-r from-emerald-500 via-teal-500 to-lime-500 rounded-full transition-all duration-500" style="width: ${progressPercent}%"></div>
                             </div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
                                 ${stepsHtml}
                             </div>
                         </div>
 
-                        <div class="mt-3 pt-3 border-t border-gray-100 flex flex-col sm:flex-row sm:justify-between gap-1 text-xs text-gray-600">
+                        <div class="mt-4 pt-3 border-t border-gray-100 flex flex-col sm:flex-row sm:justify-between gap-1.5 text-xs text-gray-600">
                             <span>📍 <b>ที่อยู่/จุดรับ:</b> ${order.address}</span>
                             <span class="text-emerald-700 font-semibold">⏰ <b>เวลานัดรับ/ส่ง:</b> ${order.pickupTime}</span>
                         </div>
@@ -983,12 +1183,12 @@
             }
 
             summaryContainer.innerHTML = summaryList.map(item => `
-                <div class="border border-emerald-100 bg-emerald-50/40 rounded-xl p-4">
+                <div class="border border-emerald-100 bg-gradient-to-br from-emerald-50/70 to-lime-50/40 rounded-2xl p-4 shadow-2xs">
                     <div class="text-xs text-emerald-700 font-semibold">สั่งแล้ว ${item.orderCount} ออเดอร์</div>
                     <div class="font-bold text-gray-800 mt-1">${item.productName}</div>
-                    <div class="mt-2 flex items-baseline justify-between">
-                        <span class="text-lg font-bold text-emerald-600">${item.totalQty} กก.</span>
-                        <span class="text-xs font-semibold text-gray-600">${item.totalRevenue} บาท</span>
+                    <div class="mt-2.5 flex items-baseline justify-between">
+                        <span class="text-xl font-bold text-emerald-600">${item.totalQty} กก.</span>
+                        <span class="text-xs font-semibold text-gray-600 bg-white px-2.5 py-1 rounded-lg border border-emerald-100">${item.totalRevenue} บาท</span>
                     </div>
                 </div>
             `).join('');
@@ -1003,7 +1203,7 @@
             container.innerHTML = '';
 
             if(allOrders.length === 0) {
-                container.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-gray-400">ยังไม่มีคำสั่งซื้อจากลูกค้า</td></tr>`;
+                container.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-gray-400">ยังไม่มีคำสั่งซื้อจากลูกค้า</td></tr>`;
                 return;
             }
 
@@ -1017,15 +1217,15 @@
                 }).join('');
 
                 const confirmBtnHtml = currentStage.step === 1
-                    ? `<button onclick="confirmOrderProduct(${realIndex})" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition shadow-sm">
+                    ? `<button onclick="confirmOrderProduct(${realIndex})" class="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-xs font-semibold px-3 py-2 rounded-xl transition shadow-sm cursor-pointer">
                             ✅ ยืนยันสินค้า
                        </button>`
-                    : `<div class="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg text-center">
+                    : `<div class="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded-xl text-center">
                             ✓ ยืนยันสินค้าแล้ว
                        </div>`;
 
                 const nextStageBtnHtml = currentStage.step < ORDER_STAGES.length
-                    ? `<button onclick="advanceOrderStage(${realIndex})" class="w-full bg-sky-600 hover:bg-sky-700 text-white text-xs font-medium px-2.5 py-1 rounded-lg transition">
+                    ? `<button onclick="advanceOrderStage(${realIndex})" class="w-full bg-sky-600 hover:bg-sky-700 text-white text-xs font-medium px-2.5 py-1.5 rounded-xl transition cursor-pointer">
                             ⏭️ ถัดไป: ${ORDER_STAGES[currentStage.step].label}
                        </button>`
                     : '';
@@ -1035,25 +1235,25 @@
                 ).join('');
 
                 container.innerHTML += `
-                    <tr class="border-b hover:bg-gray-50 align-top">
-                        <td class="py-3 px-3 font-semibold text-emerald-600">
+                    <tr class="border-b border-gray-100 hover:bg-emerald-50/20 align-top transition">
+                        <td class="py-3.5 px-3 font-semibold text-emerald-600">
                             ${order.orderId}<br>
                             <span class="text-[11px] text-gray-400 font-normal">อัปเดต: ${order.updatedAt || order.date}</span>
                         </td>
-                        <td class="py-3 px-3">${order.customerName}<br><span class="text-xs text-gray-400">${order.customerEmail}</span></td>
-                        <td class="py-3 px-3 text-xs">${itemsDesc}</td>
-                        <td class="py-3 px-3 text-xs">
+                        <td class="py-3.5 px-3 font-medium">${order.customerName}<br><span class="text-xs text-gray-400 font-normal">${order.customerEmail}</span></td>
+                        <td class="py-3.5 px-3 text-xs">${itemsDesc}</td>
+                        <td class="py-3.5 px-3 text-xs">
                             <span class="font-medium text-gray-700">📍 ${order.address}</span><br>
                             <span class="text-emerald-600 font-bold">⏰ นัดรับ: ${order.pickupTime}</span>
                         </td>
-                        <td class="py-3 px-3 font-bold">${order.total} ฿</td>
-                        <td class="py-3 px-3 min-w-[195px]">
+                        <td class="py-3.5 px-3 font-bold text-gray-800">${order.total} ฿</td>
+                        <td class="py-3.5 px-3 min-w-[205px]">
                             <div class="space-y-1.5">
-                                <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold ${currentStage.badgeClass}">
+                                <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${currentStage.badgeClass}">
                                     ${currentStage.label}
                                 </span>
                                 ${confirmBtnHtml}
-                                <select onchange="updateOrderStage(${realIndex}, this.value)" class="w-full border rounded-lg px-2 py-1 text-xs bg-white font-medium focus:outline-none focus:ring-1 focus:ring-emerald-500">
+                                <select onchange="updateOrderStage(${realIndex}, this.value)" class="w-full border border-gray-200 rounded-xl px-2 py-1.5 text-xs bg-white font-medium focus:outline-none focus:ring-1 focus:ring-emerald-500">
                                     ${optionsHtml}
                                 </select>
                                 ${nextStageBtnHtml}
@@ -1069,7 +1269,7 @@
             if (!allOrders[index]) return;
 
             const nowText = new Date().toLocaleString('th-TH');
-            const confirmedStage = ORDER_STAGES[1]; // ยืนยันสินค้าแล้ว
+            const confirmedStage = ORDER_STAGES[1];
             allOrders[index].stageStep = confirmedStage.step;
             allOrders[index].status = confirmedStage.label;
             allOrders[index].confirmedAt = nowText;
@@ -1080,7 +1280,7 @@
             if (currentUser && currentUser.role === 'customer') {
                 renderCustomerOrders();
             }
-            alert(`✅ ยืนยันสินค้าออเดอร์ ${allOrders[index].orderId} เรียบร้อยแล้ว ลูกค้าสามารถตรวจสอบความคืบหน้าได้ทันที`);
+            showToast(`ยืนยันสินค้าออเดอร์ ${allOrders[index].orderId} เรียบร้อยแล้ว`, 'success');
         }
 
         function advanceOrderStage(index) {
@@ -1111,6 +1311,7 @@
                 if (currentUser && currentUser.role === 'customer') {
                     renderCustomerOrders();
                 }
+                showToast(`อัปเดตสถานะเป็น "${targetStage.label}"`, 'info');
             }
         }
     </script>
