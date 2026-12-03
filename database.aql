@@ -1,0 +1,72 @@
+CREATE DATABASE IF NOT EXISTS cucumber_shop CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE cucumber_shop;
+
+-- 1. ตารางผู้ใช้งาน (เก็บรหัสผ่านแบบ Hash ปลอดภัย)
+CREATE TABLE users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(150) NOT NULL,
+    email VARCHAR(150) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL,
+    role ENUM('customer', 'admin') DEFAULT 'customer',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 2. ตารางสินค้าแตงกวา
+CREATE TABLE products (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    cucumber_type VARCHAR(100) NOT NULL,
+    name VARCHAR(150) NOT NULL UNIQUE,
+    tag VARCHAR(150) NOT NULL,
+    price DECIMAL(10,2) NOT NULL,
+    stock INT NOT NULL DEFAULT 0,
+    description TEXT
+);
+
+-- 3. ตารางตะกร้าสินค้า (ผูกกับรหัสลูกค้า)
+CREATE TABLE cart_items (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    product_id INT NOT NULL,
+    qty INT NOT NULL DEFAULT 1,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY unique_user_prod (user_id, product_id),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
+);
+
+-- 4. ตารางคำสั่งซื้อหลัก
+CREATE TABLE orders (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    order_code VARCHAR(30) NOT NULL UNIQUE,
+    user_id INT NOT NULL,
+    address TEXT NOT NULL,
+    pickup_time VARCHAR(100) NOT NULL,
+    total DECIMAL(10,2) NOT NULL,
+    stage_step INT NOT NULL DEFAULT 1,
+    status VARCHAR(100) NOT NULL DEFAULT 'รอร้านยืนยันสินค้า',
+    confirmed_at DATETIME NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- 5. ตารางรายละเอียดสินค้าในแต่ละออเดอร์
+CREATE TABLE order_items (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    order_id INT NOT NULL,
+    product_name VARCHAR(150) NOT NULL,
+    price DECIMAL(10,2) NOT NULL,
+    qty INT NOT NULL,
+    FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE
+);
+
+-- ข้อมูลเริ่มต้น: แอดมิน (รหัสผ่าน: 123456)
+INSERT INTO users (name, email, password, role) VALUES 
+('ผู้ดูแลระบบ', 'admin@cucumber.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'admin');
+
+-- ข้อมูลเริ่มต้น: รายการแตงกวา
+INSERT INTO products (cucumber_type, name, tag, price, stock, description) VALUES
+('แตงกวาขนาดเล็ก (ไซส์ S)', 'แตงกวาขนาดเล็ก (ไซส์ S)', 'เกรด A • ทานเล่น/จิ้มน้ำพริก', 35.00, 50, 'กรอบแน่น ลูกพอดีคำ ไม่ขม ปลูกแบบปลอดสารพิษ'),
+('แตงกวาขนาดกลาง (ไซส์ M)', 'แตงกวาขนาดกลาง (ไซส์ M)', 'ยอดนิยม • ทำอาหารทั่วไป', 30.00, 80, 'เนื้อเยอะ น้ำเยอะ เหมาะสำหรับผัด ผ่าใส่จาน หรือทำสลัด'),
+('แตงกวาขนาดใหญ่ (ไซส์ L)', 'แตงกวาขนาดใหญ่ (ไซส์ L)', 'จัมโบ้ • คั้นน้ำ/ทำไส้กรอก', 25.00, 40, 'ผลใหญ่ ยาว เนื้อหนา เหมาะกับร้านอาหารและแปรรูป'),
+('แตงงอ', 'แตงงอ', 'แตงงอธรรมชาติ', 40.00, 20, 'ทรงแปลกตา โตตามธรรมชาติ เนื้อแน่น กรอบพิเศษ หายาก');
