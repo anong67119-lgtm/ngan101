@@ -52,26 +52,13 @@
         <!-- Product Grid -->
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6" id="product-list"></div>
 
-        <!-- ประวัติการสั่งซื้อ (แสดงเฉพาะลูกค้า Login) -->
+        <!-- ประวัติการสั่งซื้อ & ตรวจสอบความคืบหน้า (แสดงเฉพาะลูกค้า Login) -->
         <div id="booking-section" class="mt-12 hidden">
-            <h3 class="text-xl font-bold text-gray-800 mb-4">📋 ประวัติการสั่งซื้อและสถานะการจัดส่ง</h3>
-            <div class="bg-white rounded-xl shadow-sm overflow-hidden border border-emerald-100 p-6">
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse">
-                        <thead>
-                            <tr class="border-b text-gray-500 text-sm">
-                                <th class="py-2 px-3">#</th>
-                                <th class="py-2 px-3">รายการสินค้า</th>
-                                <th class="py-2 px-3">ที่อยู่ & เวลาที่นัดรับ</th>
-                                <th class="py-2 px-3">ยอดรวม</th>
-                                <th class="py-2 px-3">วันที่สั่งซื้อ</th>
-                                <th class="py-2 px-3">สถานะการจัดส่ง</th>
-                            </tr>
-                        </thead>
-                        <tbody id="order-history-list" class="divide-y divide-gray-100 text-sm"></tbody>
-                    </table>
-                </div>
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+                <h3 class="text-xl font-bold text-gray-800">📋 ประวัติการสั่งซื้อและตรวจสอบความคืบหน้าสินค้า</h3>
+                <span class="text-xs text-gray-500">อัปเดตความคืบหน้าตามที่ร้านยืนยันแบบเรียลไทม์</span>
             </div>
+            <div id="order-history-list" class="space-y-4"></div>
         </div>
     </main>
 
@@ -80,7 +67,7 @@
         <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
             <div>
                 <h2 class="text-2xl font-bold text-gray-800">🛠️ แดชบอร์ดจัดการร้านค้า</h2>
-                <p class="text-gray-500 text-sm">จัดการสินค้า ปรับราคา/สต็อก ออเดอร์ และตรวจสอบเวลานัดรับของลูกค้า</p>
+                <p class="text-gray-500 text-sm">จัดการสินค้า ปรับราคา/สต็อก ยืนยันสินค้า และอัปเดตความคืบหน้าให้ออเดอร์ลูกค้า</p>
             </div>
             <button onclick="openModal('add-product-modal')" class="bg-emerald-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-emerald-700 transition font-medium flex items-center gap-2 shadow-sm">
                 ➕ เพิ่มสินค้าใหม่
@@ -114,7 +101,7 @@
 
         <!-- จัดการออเดอร์ -->
         <div class="bg-white rounded-xl shadow-sm border border-emerald-100 p-6">
-            <h3 class="text-lg font-bold text-gray-800 mb-4">📦 รายการคำสั่งซื้อทั้งหมดจากลูกค้า</h3>
+            <h3 class="text-lg font-bold text-gray-800 mb-4">📦 รายการคำสั่งซื้อทั้งหมดจากลูกค้า (ยืนยันสินค้า & อัปเดตความคืบหน้า)</h3>
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                     <thead>
@@ -124,7 +111,7 @@
                             <th class="py-2 px-3">รายการสินค้าที่สั่ง</th>
                             <th class="py-2 px-3">ที่อยู่จัดส่ง & เวลานัดรับ</th>
                             <th class="py-2 px-3">ยอดสุทธิ</th>
-                            <th class="py-2 px-3">สถานะ & จัดการ</th>
+                            <th class="py-2 px-3">ยืนยันสินค้า & ความคืบหน้า</th>
                         </tr>
                     </thead>
                     <tbody id="admin-order-list" class="divide-y divide-gray-100 text-sm"></tbody>
@@ -294,6 +281,26 @@
 
     <!-- JavaScript Controller -->
     <script>
+        const ORDER_STAGES = [
+            { step: 1, key: 'pending', label: 'รอร้านยืนยันสินค้า', badgeClass: 'bg-yellow-100 text-yellow-800', note: 'คำสั่งซื้อถูกส่งไปยังร้านแล้ว รอแอดมินตรวจสอบและยืนยันสินค้า' },
+            { step: 2, key: 'confirmed', label: 'ยืนยันสินค้าแล้ว', badgeClass: 'bg-sky-100 text-sky-800', note: 'ร้านยืนยันรายการสินค้าและยอดสั่งซื้อเรียบร้อยแล้ว' },
+            { step: 3, key: 'preparing', label: 'กำลังเก็บ/จัดเตรียมสินค้า', badgeClass: 'bg-indigo-100 text-indigo-800', note: 'กำลังคัดแยก ชั่งน้ำหนัก และแพ็กแตงกวาสดใหม่จากสวน' },
+            { step: 4, key: 'shipping', label: 'กำลังจัดส่ง / พร้อมรับสินค้า', badgeClass: 'bg-purple-100 text-purple-800', note: 'สินค้าพร้อมส่งมอบหรือรอรับตามเวลาที่นัดหมาย' },
+            { step: 5, key: 'completed', label: 'จัดส่งสินค้าแล้ว (สำเร็จ)', badgeClass: 'bg-emerald-100 text-emerald-800', note: 'ส่งมอบสินค้าเรียบร้อย ขอบคุณที่อุดหนุนครับ' }
+        ];
+
+        function normalizeOrderStage(order) {
+            if (order.stageStep && ORDER_STAGES.some(s => s.step === order.stageStep)) {
+                return ORDER_STAGES.find(s => s.step === order.stageStep);
+            }
+            const statusText = String(order.status || '');
+            if (statusText.includes('สำเร็จ')) return ORDER_STAGES[4];
+            if (statusText.includes('จัดส่ง')) return ORDER_STAGES[3];
+            if (statusText.includes('เตรียม')) return ORDER_STAGES[2];
+            if (statusText.includes('ยืนยัน')) return ORDER_STAGES[1];
+            return ORDER_STAGES[0];
+        }
+
         if (!localStorage.getItem('users')) {
             const defaultUsers = [
                 { name: 'ผู้ดูแลระบบ', email: 'admin@cucumber.com', password: '123456', role: 'admin', bookings: [] }
@@ -824,6 +831,7 @@
                 timeStyle: 'short'
             });
 
+            const nowText = new Date().toLocaleString('th-TH');
             let allOrders = JSON.parse(localStorage.getItem('allOrders')) || [];
             let orderId = 'ORD-' + Math.floor(100000 + Math.random() * 900000);
             let totalAmount = pricedItems.reduce((sum, item) => sum + (item.price * item.qty), 0);
@@ -836,8 +844,11 @@
                 address: address,
                 pickupTime: formattedPickupTime,
                 total: totalAmount,
-                date: new Date().toLocaleString('th-TH'),
-                status: 'รอการตรวจสอบการชำระเงิน'
+                date: nowText,
+                stageStep: 1,
+                status: ORDER_STAGES[0].label,
+                confirmedAt: null,
+                updatedAt: nowText
             };
 
             allOrders.push(newOrder);
@@ -868,34 +879,80 @@
             if(!container) return;
 
             let allOrders = JSON.parse(localStorage.getItem('allOrders')) || [];
-            let myOrders = allOrders.filter(o => o.customerEmail === currentUser.email);
+            let myOrders = allOrders.filter(o => o.customerEmail === currentUser.email).slice().reverse();
 
-            container.innerHTML = '';
             if(myOrders.length === 0) {
-                container.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-gray-400">ยังไม่มีประวัติการสั่งซื้อ</td></tr>`;
+                container.innerHTML = `
+                    <div class="bg-white rounded-xl shadow-sm border border-emerald-100 p-8 text-center text-gray-400 text-sm">
+                        ยังไม่มีประวัติการสั่งซื้อ
+                    </div>
+                `;
                 return;
             }
 
-            myOrders.forEach((order) => {
-                let itemsDesc = order.items.map(i => `${i.productName} (${i.qty} กก. × ${i.price}฿)`).join(', ');
-                container.innerHTML = `
-                    <tr class="border-b">
-                        <td class="py-3 px-3 font-semibold text-emerald-600">${order.orderId}</td>
-                        <td class="py-3 px-3 text-xs">${itemsDesc}</td>
-                        <td class="py-3 px-3 text-xs">
-                            <span class="font-medium">📍 ${order.address}</span><br>
-                            <span class="text-emerald-700 font-semibold">⏰ นัดรับ: ${order.pickupTime}</span>
-                        </td>
-                        <td class="py-3 px-3 font-bold">${order.total} ฿</td>
-                        <td class="py-3 px-3 text-gray-500 text-xs">${order.date}</td>
-                        <td class="py-3 px-3">
-                            <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${order.status.includes('สำเร็จ') ? 'bg-emerald-100 text-emerald-700' : 'bg-yellow-100 text-yellow-800'}">
-                                ${order.status}
+            container.innerHTML = myOrders.map((order) => {
+                const currentStage = normalizeOrderStage(order);
+                const itemsDesc = (order.items || []).map(i =>
+                    `<span class="inline-block bg-gray-100 text-gray-800 px-2.5 py-1 rounded-md text-xs mr-1.5 mb-1">${i.productName} <b>${i.qty} กก.</b> (${i.price}฿/กก.)</span>`
+                ).join('');
+
+                const stepsHtml = ORDER_STAGES.map((st) => {
+                    const isDone = currentStage.step > st.step;
+                    const isCurrent = currentStage.step === st.step;
+                    const circleClass = isDone
+                        ? 'bg-emerald-600 text-white border-emerald-600'
+                        : isCurrent
+                            ? 'bg-emerald-100 text-emerald-800 border-emerald-500 ring-2 ring-emerald-200'
+                            : 'bg-gray-100 text-gray-400 border-gray-200';
+                    const textClass = isDone || isCurrent ? 'text-gray-800 font-semibold' : 'text-gray-400';
+
+                    return `
+                        <div class="flex items-center gap-2 bg-gray-50/80 border border-gray-100 rounded-lg px-2.5 py-2">
+                            <span class="w-6 h-6 rounded-full border text-xs font-bold flex items-center justify-center shrink-0 ${circleClass}">
+                                ${isDone ? '✓' : st.step}
                             </span>
-                        </td>
-                    </tr>
-                ` + container.innerHTML;
-            });
+                            <span class="text-xs leading-tight ${textClass}">${st.label}</span>
+                        </div>
+                    `;
+                }).join('');
+
+                return `
+                    <div class="bg-white rounded-xl shadow-sm border border-emerald-100 p-5">
+                        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-2 pb-3 border-b border-gray-100">
+                            <div>
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="font-bold text-emerald-700 text-base">${order.orderId}</span>
+                                    <span class="text-xs text-gray-400">• สั่งเมื่อ ${order.date}</span>
+                                    ${order.confirmedAt ? `<span class="text-xs text-sky-700 bg-sky-50 px-2 py-0.5 rounded-full">✓ ยืนยันสินค้าแล้ว (${order.confirmedAt})</span>` : ''}
+                                </div>
+                                <div class="mt-2">${itemsDesc}</div>
+                            </div>
+                            <div class="flex items-center md:flex-col md:items-end justify-between gap-2">
+                                <span class="px-3 py-1 rounded-full text-xs font-semibold ${currentStage.badgeClass}">
+                                    ${currentStage.label}
+                                </span>
+                                <span class="text-lg font-bold text-gray-800">${order.total} บาท</span>
+                            </div>
+                        </div>
+
+                        <!-- ความคืบหน้าของสินค้า -->
+                        <div class="mt-3">
+                            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-2">
+                                <span class="text-xs font-bold text-emerald-800">🚚 ความคืบหน้าสินค้า: ${currentStage.note}</span>
+                                <span class="text-xs text-gray-400">อัปเดตล่าสุด: ${order.updatedAt || order.date}</span>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+                                ${stepsHtml}
+                            </div>
+                        </div>
+
+                        <div class="mt-3 pt-3 border-t border-gray-100 flex flex-col sm:flex-row sm:justify-between gap-1 text-xs text-gray-600">
+                            <span>📍 <b>ที่อยู่/จุดรับ:</b> ${order.address}</span>
+                            <span class="text-emerald-700 font-semibold">⏰ <b>เวลานัดรับ/ส่ง:</b> ${order.pickupTime}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
         }
 
         function renderAdminOrderedSummary(allOrders) {
@@ -952,13 +1009,37 @@
 
             allOrders.slice().reverse().forEach((order, index) => {
                 let realIndex = allOrders.length - 1 - index;
+                const currentStage = normalizeOrderStage(order);
+
                 let itemsDesc = order.items.map(i => {
                     const lineTotal = (Number(i.price) || 0) * (Number(i.qty) || 0);
                     return `<div class="mb-1 last:mb-0">• <span class="font-semibold text-gray-800">${i.productName}</span>: <span class="text-emerald-700 font-semibold">${i.qty} กก.</span> (${i.price}฿/กก. = <span class="font-medium">${lineTotal}฿</span>)</div>`;
                 }).join('');
+
+                const confirmBtnHtml = currentStage.step === 1
+                    ? `<button onclick="confirmOrderProduct(${realIndex})" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition shadow-sm">
+                            ✅ ยืนยันสินค้า
+                       </button>`
+                    : `<div class="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg text-center">
+                            ✓ ยืนยันสินค้าแล้ว
+                       </div>`;
+
+                const nextStageBtnHtml = currentStage.step < ORDER_STAGES.length
+                    ? `<button onclick="advanceOrderStage(${realIndex})" class="w-full bg-sky-600 hover:bg-sky-700 text-white text-xs font-medium px-2.5 py-1 rounded-lg transition">
+                            ⏭️ ถัดไป: ${ORDER_STAGES[currentStage.step].label}
+                       </button>`
+                    : '';
+
+                const optionsHtml = ORDER_STAGES.map(st =>
+                    `<option value="${st.step}" ${currentStage.step === st.step ? 'selected' : ''}>${st.step}. ${st.label}</option>`
+                ).join('');
+
                 container.innerHTML += `
-                    <tr class="border-b hover:bg-gray-50">
-                        <td class="py-3 px-3 font-semibold text-emerald-600">${order.orderId}</td>
+                    <tr class="border-b hover:bg-gray-50 align-top">
+                        <td class="py-3 px-3 font-semibold text-emerald-600">
+                            ${order.orderId}<br>
+                            <span class="text-[11px] text-gray-400 font-normal">อัปเดต: ${order.updatedAt || order.date}</span>
+                        </td>
                         <td class="py-3 px-3">${order.customerName}<br><span class="text-xs text-gray-400">${order.customerEmail}</span></td>
                         <td class="py-3 px-3 text-xs">${itemsDesc}</td>
                         <td class="py-3 px-3 text-xs">
@@ -966,24 +1047,70 @@
                             <span class="text-emerald-600 font-bold">⏰ นัดรับ: ${order.pickupTime}</span>
                         </td>
                         <td class="py-3 px-3 font-bold">${order.total} ฿</td>
-                        <td class="py-3 px-3">
-                            <select onchange="updateOrderStatus(${realIndex}, this.value)" class="border rounded px-2 py-1 text-xs bg-white font-medium focus:outline-none focus:ring-1 focus:ring-emerald-500">
-                                <option value="รอการตรวจสอบการชำระเงิน" ${order.status === 'รอการตรวจสอบการชำระเงิน' ? 'selected' : ''}>⏳ รอตรวจสอบการชำระเงิน</option>
-                                <option value="กำลังจัดเตรียมสินค้า" ${order.status === 'กำลังจัดเตรียมสินค้า' ? 'selected' : ''}>📦 กำลังจัดเตรียมสินค้า</option>
-                                <option value="จัดส่งสินค้าแล้ว (สำเร็จ)" ${order.status === 'จัดส่งสินค้าแล้ว (สำเร็จ)' ? 'selected' : ''}>✅ จัดส่งสำเร็จ</option>
-                            </select>
+                        <td class="py-3 px-3 min-w-[195px]">
+                            <div class="space-y-1.5">
+                                <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold ${currentStage.badgeClass}">
+                                    ${currentStage.label}
+                                </span>
+                                ${confirmBtnHtml}
+                                <select onchange="updateOrderStage(${realIndex}, this.value)" class="w-full border rounded-lg px-2 py-1 text-xs bg-white font-medium focus:outline-none focus:ring-1 focus:ring-emerald-500">
+                                    ${optionsHtml}
+                                </select>
+                                ${nextStageBtnHtml}
+                            </div>
                         </td>
                     </tr>
                 `;
             });
         }
 
-        function updateOrderStatus(index, newStatus) {
+        function confirmOrderProduct(index) {
             let allOrders = JSON.parse(localStorage.getItem('allOrders')) || [];
-            if(allOrders[index]) {
-                allOrders[index].status = newStatus;
+            if (!allOrders[index]) return;
+
+            const nowText = new Date().toLocaleString('th-TH');
+            const confirmedStage = ORDER_STAGES[1]; // ยืนยันสินค้าแล้ว
+            allOrders[index].stageStep = confirmedStage.step;
+            allOrders[index].status = confirmedStage.label;
+            allOrders[index].confirmedAt = nowText;
+            allOrders[index].updatedAt = nowText;
+
+            localStorage.setItem('allOrders', JSON.stringify(allOrders));
+            renderAdminOrders();
+            if (currentUser && currentUser.role === 'customer') {
+                renderCustomerOrders();
+            }
+            alert(`✅ ยืนยันสินค้าออเดอร์ ${allOrders[index].orderId} เรียบร้อยแล้ว ลูกค้าสามารถตรวจสอบความคืบหน้าได้ทันที`);
+        }
+
+        function advanceOrderStage(index) {
+            let allOrders = JSON.parse(localStorage.getItem('allOrders')) || [];
+            if (!allOrders[index]) return;
+
+            const current = normalizeOrderStage(allOrders[index]);
+            const nextStep = Math.min(ORDER_STAGES.length, current.step + 1);
+            updateOrderStage(index, nextStep);
+        }
+
+        function updateOrderStage(index, stepValue) {
+            const stepNum = parseInt(stepValue, 10);
+            const targetStage = ORDER_STAGES.find(s => s.step === stepNum) || ORDER_STAGES[0];
+            let allOrders = JSON.parse(localStorage.getItem('allOrders')) || [];
+
+            if (allOrders[index]) {
+                const nowText = new Date().toLocaleString('th-TH');
+                allOrders[index].stageStep = targetStage.step;
+                allOrders[index].status = targetStage.label;
+                if (targetStage.step >= 2 && !allOrders[index].confirmedAt) {
+                    allOrders[index].confirmedAt = nowText;
+                }
+                allOrders[index].updatedAt = nowText;
+
                 localStorage.setItem('allOrders', JSON.stringify(allOrders));
-                alert('อัปเดตสถานะออเดอร์เรียบร้อยแล้ว');
+                renderAdminOrders();
+                if (currentUser && currentUser.role === 'customer') {
+                    renderCustomerOrders();
+                }
             }
         }
     </script>
