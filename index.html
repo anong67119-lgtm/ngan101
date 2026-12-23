@@ -27,6 +27,23 @@
         }
         .animate-float { animation: floatSlow 4s ease-in-out infinite; }
         .animate-pop { animation: popIn 0.25s ease-out forwards; }
+
+        /* สำหรับสั่งพิมพ์ใบเสร็จ */
+        @media print {
+            body * { visibility: hidden; }
+            #receipt-print-area, #receipt-print-area * { visibility: visible; }
+            #receipt-print-area {
+                position: fixed;
+                left: 0;
+                top: 0;
+                width: 100%;
+                background: #fff !important;
+                box-shadow: none !important;
+                border: none !important;
+                padding: 24px !important;
+            }
+            .no-print { display: none !important; }
+        }
     </style>
 </head>
 <body class="text-gray-800 min-h-screen flex flex-col">
@@ -50,7 +67,7 @@
             </a>
             
             <div class="flex items-center space-x-3">
-                <!-- ไอคอนตะกร้าสินค้า (แสดงเฉพาะลูกค้าตอน Login) -->
+                <!-- ไอคอนตะกร้าสินค้า -->
                 <div id="cart-icon-container" class="hidden relative cursor-pointer group" onclick="openModal('cart-modal')">
                     <div class="px-3.5 py-2 rounded-2xl bg-emerald-50 group-hover:bg-emerald-600 text-emerald-700 group-hover:text-white transition-all border border-emerald-200 flex items-center gap-2 shadow-sm">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -84,7 +101,7 @@
                         แตงกวากรอบหวาน สดจากไร่<br class="hidden sm:inline"> สั่งจองล่วงหน้าได้ทุกไซส์
                     </h2>
                     <p class="text-emerald-50 text-sm md:text-base mt-2.5 leading-relaxed">
-                        เลือกได้ทั้งไซส์ S, M, L และแตงงอธรรมชาติ พร้อมระบบติดตามสถานะตั้งแต่วินาทีที่ร้านยืนยันสินค้าจนถึงมือคุณ
+                        เลือกได้ทั้งไซส์ S, M, L และแตงงอธรรมชาติ หักสต็อก กก. เฉพาะเมื่อแอดมินยืนยันคำสั่งซื้อ พร้อมใบเสร็จออนไลน์และติดตามความคืบหน้า 5 ขั้นตอน
                     </p>
                     <div class="flex flex-wrap items-center gap-3 mt-5">
                         <a href="#catalog-section" class="bg-white text-emerald-700 hover:bg-emerald-50 font-semibold text-sm px-5 py-2.5 rounded-xl shadow-md transition transform hover:-translate-y-0.5">
@@ -109,9 +126,9 @@
                         <div class="text-[11px] text-emerald-100">ราคายุติธรรม</div>
                     </div>
                     <div class="bg-white/15 backdrop-blur-md border border-white/20 rounded-2xl p-3.5 text-center">
-                        <div class="text-2xl sm:text-3xl mb-1">🚚</div>
-                        <div class="text-xs font-bold">ติดตามได้</div>
-                        <div class="text-[11px] text-emerald-100">อัปเดต 5 ขั้นตอน</div>
+                        <div class="text-2xl sm:text-3xl mb-1">🧾</div>
+                        <div class="text-xs font-bold">ออกใบเสร็จ</div>
+                        <div class="text-[11px] text-emerald-100">พิมพ์บิลได้ทันที</div>
                     </div>
                 </div>
             </div>
@@ -124,7 +141,7 @@
                     <span class="w-2 h-7 rounded-full bg-gradient-to-b from-emerald-500 to-lime-500 inline-block"></span>
                     เลือกประเภทแตงกวาที่คุณต้องการ
                 </h2>
-                <p class="text-gray-500 text-sm mt-0.5 pl-4">ระบุจำนวนกิโลกรัมที่ต้องการ แล้วกดเพิ่มลงตะกร้าเพื่อจองเวลารับหรือจัดส่ง</p>
+                <p class="text-gray-500 text-sm mt-0.5 pl-4">ระบุจำนวน กก. ชำระเงิน และรอแอดมินยืนยันคำสั่งซื้อ (สต็อก กก. จะหักหลังแอดมินอนุญาต)</p>
             </div>
             <div id="user-status-banner" class="text-sm bg-amber-50 text-amber-800 border border-amber-200 px-4 py-2.5 rounded-2xl shadow-sm">
                 ⚠️ กรุณาเข้าสู่ระบบก่อนทำการซื้อหรือจองสินค้า
@@ -134,7 +151,7 @@
         <!-- Product Grid -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6" id="product-list"></div>
 
-        <!-- ประวัติการสั่งซื้อ & ตรวจสอบความคืบหน้า (แสดงเฉพาะลูกค้า Login) -->
+        <!-- ประวัติการสั่งซื้อ & ตรวจสอบความคืบหน้า -->
         <div id="booking-section" class="mt-14 hidden">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-5">
                 <h3 class="text-xl md:text-2xl font-bold text-gray-800 flex items-center gap-2">
@@ -152,21 +169,24 @@
 
     <!-- Main Content (Admin Dashboard View) -->
     <main id="admin-view" class="max-w-7xl mx-auto px-4 py-8 hidden flex-grow w-full">
-        <div class="bg-gradient-to-r from-gray-900 via-emerald-950 to-teal-900 text-white rounded-3xl p-6 md:p-8 mb-8 shadow-lg flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div class="bg-gradient-to-r from-gray-900 via-emerald-950 to-teal-900 text-white rounded-3xl p-6 md:p-8 mb-6 shadow-lg flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
             <div>
                 <span class="text-xs font-semibold uppercase tracking-wider text-emerald-300 bg-white/10 px-3 py-1 rounded-full">Admin Control Center</span>
                 <h2 class="text-2xl md:text-3xl font-bold mt-2">🛠️ แดชบอร์ดจัดการร้านค้าแตงกวา</h2>
-                <p class="text-emerald-100/80 text-sm mt-1">จัดการคลังสินค้า ปรับราคา/สต็อก ยืนยันสินค้า และอัปเดตความคืบหน้าให้ออเดอร์ลูกค้า</p>
+                <p class="text-emerald-100/80 text-sm mt-1">อนุมัติหรือปฏิเสธคำสั่งซื้อ หักสต็อก กก. และเดินหน้าความคืบหน้าตามลำดับขั้น</p>
             </div>
             <button onclick="openModal('add-product-modal')" class="bg-gradient-to-r from-emerald-500 to-lime-500 hover:from-emerald-400 hover:to-lime-400 text-gray-950 font-bold px-5 py-3 rounded-2xl text-sm transition flex items-center gap-2 shadow-lg shadow-emerald-950/40 cursor-pointer">
                 ➕ เพิ่มสินค้าใหม่
             </button>
         </div>
 
+        <!-- การ์ด KPI สรุปภาพรวมแอดมิน -->
+        <div id="admin-kpi-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6"></div>
+
         <!-- สรุปยอดสินค้าที่ลูกค้าสั่งรวมทั้งหมด -->
         <div class="bg-white/90 backdrop-blur-sm rounded-2xl shadow-sm border border-emerald-100 p-6 mb-8">
             <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
-                📊 สรุปยอดสินค้าที่ลูกค้าสั่งทั้งหมด
+                📊 สรุปยอดสินค้าที่ลูกค้าสั่งทั้งหมด (ไม่รวมออเดอร์ที่ยกเลิก/ปฏิเสธ)
             </h3>
             <div id="admin-ordered-summary" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
         </div>
@@ -174,7 +194,7 @@
         <!-- จัดการรายการสินค้า -->
         <div class="bg-white/90 backdrop-blur-sm rounded-2xl shadow-sm border border-emerald-100 p-6 mb-8">
             <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
-                🥒 รายการสินค้าทั้งหมดในระบบ <span class="text-xs font-normal text-gray-400">(ปรับเพิ่ม-ลดราคา / สต็อก)</span>
+                🥒 รายการสินค้าทั้งหมดในระบบ <span class="text-xs font-normal text-gray-400">(ปรับเพิ่ม-ลดราคา / สต็อก กก.)</span>
             </h3>
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
@@ -195,7 +215,7 @@
         <!-- จัดการออเดอร์ -->
         <div class="bg-white/90 backdrop-blur-sm rounded-2xl shadow-sm border border-emerald-100 p-6">
             <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
-                📦 รายการคำสั่งซื้อทั้งหมดจากลูกค้า <span class="text-xs font-normal text-emerald-600 bg-emerald-50 px-2.5 py-0.5 rounded-full">ยืนยันสินค้า & อัปเดตความคืบหน้า</span>
+                📦 รายการคำสั่งซื้อทั้งหมดจากลูกค้า <span class="text-xs font-normal text-emerald-600 bg-emerald-50 px-2.5 py-0.5 rounded-full">อนุมัติ / ปฏิเสธ & เดินหน้าตามลำดับขั้น</span>
             </h3>
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
@@ -204,7 +224,7 @@
                             <th class="py-3 px-3 rounded-tl-lg">เลขออเดอร์</th>
                             <th class="py-3 px-3">ลูกค้า</th>
                             <th class="py-3 px-3">รายการสินค้าที่สั่ง</th>
-                            <th class="py-3 px-3">ที่อยู่จัดส่ง & เวลานัดรับ</th>
+                            <th class="py-3 px-3">ที่อยู่จัดส่ง & การชำระเงิน</th>
                             <th class="py-3 px-3">ยอดสุทธิ</th>
                             <th class="py-3 px-3 rounded-tr-lg">ยืนยันสินค้า & ความคืบหน้า</th>
                         </tr>
@@ -223,9 +243,47 @@
                 <span class="text-gray-300">|</span>
                 <span class="text-gray-500">สด สะอาด ส่งตรงจากสวนทุกวัน</span>
             </div>
-            <div>ระบบจองและติดตามความคืบหน้าสินค้าออนไลน์</div>
+            <div>ระบบจอง ชำระเงิน ออกใบเสร็จ และติดตามความคืบหน้าสินค้าออนไลน์</div>
         </div>
     </footer>
+
+    <!-- Modal: ใบเสร็จรับเงิน / สรุปคำสั่งซื้อ -->
+    <div id="receipt-modal" class="fixed inset-0 bg-black/55 backdrop-blur-xs hidden flex items-center justify-center z-[60] p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-emerald-100 overflow-hidden animate-pop">
+            <div id="receipt-print-area" class="p-6 sm:p-7">
+                <div class="flex items-start justify-between border-b border-dashed border-gray-300 pb-4">
+                    <div>
+                        <div class="text-xl font-bold text-emerald-700">🥒 ตลาดแตงกวาออนไลน์</div>
+                        <p class="text-xs text-gray-500 mt-0.5">ใบเสร็จ / ใบสรุปคำสั่งจองแตงกวาสดจากสวน</p>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-xs text-gray-400">เลขที่ออเดอร์</div>
+                        <div id="receipt-order-id" class="font-bold text-gray-800 text-sm">-</div>
+                    </div>
+                </div>
+                <div id="receipt-body" class="py-4 text-sm space-y-3"></div>
+                <div class="border-t border-dashed border-gray-300 pt-3 flex items-center justify-between text-xs text-gray-500">
+                    <span>ขอบคุณที่อุดหนุนสินค้าเกษตรสดจากสวนครับ</span>
+                    <span id="receipt-print-date"></span>
+                </div>
+            </div>
+            <div class="no-print bg-gray-50 border-t border-gray-100 px-6 py-4 flex justify-end gap-2">
+                <button type="button" onclick="closeModal('receipt-modal')" class="px-4 py-2 bg-white border border-gray-200 text-gray-700 rounded-xl hover:bg-gray-100 text-sm font-medium">ปิด</button>
+                <button type="button" onclick="window.print()" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-semibold shadow-sm cursor-pointer">🖨️ พิมพ์ / บันทึก PDF</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: ขยายรูปสลิปโอนเงิน -->
+    <div id="slip-modal" class="fixed inset-0 bg-black/75 backdrop-blur-xs hidden flex items-center justify-center z-[70] p-4" onclick="closeModal('slip-modal')">
+        <div class="relative max-w-md w-full bg-white rounded-3xl p-4 shadow-2xl animate-pop" onclick="event.stopPropagation()">
+            <div class="flex justify-between items-center mb-3">
+                <h4 class="font-bold text-gray-800 text-sm">🧾 หลักฐานสลิปการโอนเงิน</h4>
+                <button onclick="closeModal('slip-modal')" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 font-bold">&times;</button>
+            </div>
+            <img id="slip-modal-img" alt="สลิปการโอนเงิน" class="w-full max-h-[75vh] object-contain rounded-2xl border border-gray-200 bg-gray-50">
+        </div>
+    </div>
 
     <!-- Modal: เพิ่มสินค้าใหม่ -->
     <div id="add-product-modal" class="fixed inset-0 bg-black/50 backdrop-blur-xs hidden flex items-center justify-center z-50">
@@ -276,18 +334,18 @@
         </div>
     </div>
 
-    <!-- Modal: ตะกร้าสินค้า -->
+    <!-- Modal: ตะกร้าสินค้า & ระบบจ่ายเงิน -->
     <div id="cart-modal" class="fixed inset-0 bg-black/50 backdrop-blur-xs hidden flex items-center justify-center z-50">
-        <div class="bg-white rounded-3xl p-6 max-w-lg w-full mx-4 shadow-2xl border border-emerald-100 flex flex-col max-h-[90vh] animate-pop">
+        <div class="bg-white rounded-3xl p-6 max-w-lg w-full mx-4 shadow-2xl border border-emerald-100 flex flex-col max-h-[92vh] animate-pop">
             <div class="flex justify-between items-center mb-4 pb-3 border-b border-gray-100">
-                <h3 class="text-xl font-bold text-gray-800 flex items-center gap-2">🛒 ตะกร้าสินค้าและการจัดส่ง</h3>
+                <h3 class="text-xl font-bold text-gray-800 flex items-center gap-2">🛒 ตะกร้าสินค้า การจัดส่ง และชำระเงิน</h3>
                 <button onclick="closeModal('cart-modal')" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-500 flex items-center justify-center text-lg font-bold">&times;</button>
             </div>
             
-            <div class="overflow-y-auto flex-grow divide-y divide-gray-100 my-1 pr-1" id="cart-content-area">
-                <div id="cart-items-container" class="divide-y divide-gray-100 mb-4"></div>
+            <div class="overflow-y-auto flex-grow divide-y divide-gray-100 my-1 pr-1 space-y-4" id="cart-content-area">
+                <div id="cart-items-container" class="divide-y divide-gray-100"></div>
 
-                <div class="pt-4 border-t border-gray-200 space-y-3">
+                <div class="pt-3 space-y-3">
                     <h4 class="font-bold text-gray-700 text-sm flex items-center gap-1.5">📍 ข้อมูลการจัดส่ง / การมารับแตง</h4>
                     <div>
                         <label class="block text-xs font-medium text-gray-600 mb-1">ที่อยู่จัดส่ง / สถานที่รับสินค้า</label>
@@ -298,16 +356,59 @@
                         <input type="datetime-local" id="checkout-time" required class="w-full px-3.5 py-2.5 text-sm border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                     </div>
                 </div>
+
+                <!-- ระบบจ่ายเงิน -->
+                <div class="pt-3 space-y-3">
+                    <h4 class="font-bold text-gray-700 text-sm flex items-center gap-1.5">💳 เลือกวิธีชำระเงิน</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <label class="cursor-pointer border border-emerald-200 bg-emerald-50/60 hover:bg-emerald-50 rounded-2xl p-3 flex items-start gap-2.5 transition">
+                            <input type="radio" name="payment-method" value="transfer" checked onchange="togglePaymentBox()" class="mt-1 accent-emerald-600">
+                            <div>
+                                <div class="text-sm font-bold text-gray-800">โอนเงิน / พร้อมเพย์</div>
+                                <div class="text-[11px] text-gray-500">แนบหลักฐานสลิปโอนเงิน</div>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer border border-gray-200 hover:bg-gray-50 rounded-2xl p-3 flex items-start gap-2.5 transition">
+                            <input type="radio" name="payment-method" value="cod" onchange="togglePaymentBox()" class="mt-1 accent-emerald-600">
+                            <div>
+                                <div class="text-sm font-bold text-gray-800">เก็บเงินปลายทาง / ตอนรับ</div>
+                                <div class="text-[11px] text-gray-500">ชำระเงินสดเมื่อรับแตงกวา</div>
+                            </div>
+                        </label>
+                    </div>
+
+                    <div id="payment-transfer-box" class="bg-sky-50/70 border border-sky-200 rounded-2xl p-3.5 space-y-2.5">
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="font-bold text-sky-900">🏦 บัญชีรับชำระ: สวนแตงกวาสด</span>
+                            <span class="font-mono bg-white px-2 py-0.5 rounded-md border border-sky-200 text-sky-800">PromptPay 081-234-5678</span>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-700 mb-1">แนบรูปสลิปการโอนเงิน</label>
+                            <input type="file" id="payment-slip-file" accept="image/*" onchange="handleSlipUpload(event)" class="w-full text-xs text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-sky-600 file:text-white hover:file:bg-sky-700">
+                        </div>
+                        <div id="payment-slip-preview-wrap" class="hidden flex items-center gap-3">
+                            <img id="payment-slip-preview" alt="ตัวอย่างสลิป" class="max-h-32 rounded-xl border border-sky-200 object-contain bg-white p-1">
+                            <button type="button" onclick="clearSlipUpload()" class="text-xs text-rose-600 hover:underline font-semibold">ลบสลิป</button>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-700 mb-1">เลขท้ายอ้างอิง / หมายเหตุการโอน (ถ้ามี)</label>
+                            <input type="text" id="payment-ref" placeholder="เช่น โอนเวลา 09:15 น. หรือเลขท้าย 4 ตัว" class="w-full px-3 py-2 text-xs bg-white border border-sky-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-400">
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <div class="mt-4 pt-4 border-t border-gray-200">
+                <div class="bg-amber-50 border border-amber-200 text-amber-900 text-xs px-3.5 py-2 rounded-xl mb-3">
+                    ⏳ <b>หมายเหตุ:</b> ยอดสต็อก กก. จะยังไม่ถูกหักจนกว่าแอดมินจะกดยืนยันคำสั่งซื้อ
+                </div>
                 <div class="flex justify-between items-center mb-4 bg-emerald-50/80 px-4 py-3 rounded-2xl">
                     <span class="font-medium text-gray-700">ยอดรวมทั้งสิ้น:</span>
                     <span id="cart-total-price" class="text-2xl font-bold text-emerald-600">0 บาท</span>
                 </div>
                 <div class="flex justify-end space-x-2">
                     <button type="button" onclick="closeModal('cart-modal')" class="px-4 py-2.5 bg-gray-100 text-gray-700 rounded-xl hover:bg-gray-200 transition font-medium">ปิด</button>
-                    <button type="button" onclick="checkout()" class="px-6 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-xl hover:from-emerald-700 hover:to-teal-700 transition font-semibold shadow-md shadow-emerald-200">ยืนยันการสั่งจอง</button>
+                    <button type="button" onclick="checkout()" class="px-6 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-xl hover:from-emerald-700 hover:to-teal-700 transition font-semibold shadow-md shadow-emerald-200">ชำระเงิน & ส่งคำสั่งจอง</button>
                 </div>
             </div>
         </div>
@@ -396,6 +497,8 @@
 
     <!-- JavaScript Controller -->
     <script>
+        let uploadedSlipDataUrl = null;
+
         function showToast(message, type = 'success') {
             const container = document.getElementById('toast-container');
             if (!container) return;
@@ -437,40 +540,42 @@
         }
 
         const ORDER_STAGES = [
-            { step: 1, key: 'pending', label: 'รอร้านยืนยันสินค้า', badgeClass: 'bg-amber-100 text-amber-800 border border-amber-200', note: 'คำสั่งซื้อถูกส่งไปยังร้านแล้ว รอแอดมินตรวจสอบและยืนยันสินค้า' },
-            { step: 2, key: 'confirmed', label: 'ยืนยันสินค้าแล้ว', badgeClass: 'bg-sky-100 text-sky-800 border border-sky-200', note: 'ร้านยืนยันรายการสินค้าและยอดสั่งซื้อเรียบร้อยแล้ว' },
+            { step: 1, key: 'pending', label: 'รอร้านยืนยันสินค้า', badgeClass: 'bg-amber-100 text-amber-800 border border-amber-200', note: 'รอแอดมินตรวจสอบและยืนยันคำสั่งซื้อ (ยังไม่หักสต็อก กก.)' },
+            { step: 2, key: 'confirmed', label: 'ยืนยันสินค้าแล้ว', badgeClass: 'bg-sky-100 text-sky-800 border border-sky-200', note: 'แอดมินยืนยันคำสั่งซื้อและหักสต็อก กก. เรียบร้อยแล้ว' },
             { step: 3, key: 'preparing', label: 'กำลังเก็บ/จัดเตรียมสินค้า', badgeClass: 'bg-indigo-100 text-indigo-800 border border-indigo-200', note: 'กำลังคัดแยก ชั่งน้ำหนัก และแพ็กแตงกวาสดใหม่จากสวน' },
             { step: 4, key: 'shipping', label: 'กำลังจัดส่ง / พร้อมรับสินค้า', badgeClass: 'bg-purple-100 text-purple-800 border border-purple-200', note: 'สินค้าพร้อมส่งมอบหรือรอรับตามเวลาที่นัดหมาย' },
             { step: 5, key: 'completed', label: 'จัดส่งสินค้าแล้ว (สำเร็จ)', badgeClass: 'bg-emerald-100 text-emerald-800 border border-emerald-200', note: 'ส่งมอบสินค้าเรียบร้อย ขอบคุณที่อุดหนุนครับ' }
         ];
 
         function normalizeOrderStage(order) {
+            if (order.cancelled || order.stageStep === 0) {
+                return {
+                    step: 0,
+                    key: 'cancelled',
+                    label: order.cancelledBy === 'admin' ? 'ร้านปฏิเสธคำสั่งซื้อ' : 'ลูกค้ายกเลิกคำสั่งซื้อ',
+                    badgeClass: 'bg-rose-100 text-rose-800 border border-rose-200',
+                    note: order.cancelReason ? `เหตุผล: ${order.cancelReason}` : 'คำสั่งซื้อถูกยกเลิกและไม่มีการหักสต็อก กก.'
+                };
+            }
             if (order.stageStep && ORDER_STAGES.some(s => s.step === order.stageStep)) {
                 return ORDER_STAGES.find(s => s.step === order.stageStep);
             }
-            const statusText = String(order.status || '');
-            if (statusText.includes('สำเร็จ')) return ORDER_STAGES[4];
-            if (statusText.includes('จัดส่ง')) return ORDER_STAGES[3];
-            if (statusText.includes('เตรียม')) return ORDER_STAGES[2];
-            if (statusText.includes('ยืนยัน')) return ORDER_STAGES[1];
             return ORDER_STAGES[0];
         }
 
         if (!localStorage.getItem('users')) {
-            const defaultUsers = [
+            localStorage.setItem('users', JSON.stringify([
                 { name: 'ผู้ดูแลระบบ', email: 'admin@cucumber.com', password: '123456', role: 'admin', bookings: [] }
-            ];
-            localStorage.setItem('users', JSON.stringify(defaultUsers));
+            ]));
         }
 
         if (!localStorage.getItem('products')) {
-            const defaultProducts = [
+            localStorage.setItem('products', JSON.stringify([
                 { id: 'p1', cucumberType: 'แตงกวาขนาดเล็ก (ไซส์ S)', name: 'แตงกวาขนาดเล็ก (ไซส์ S)', tag: 'เกรด A • ทานเล่น/จิ้มน้ำพริก', price: 35, stock: 50, desc: 'กรอบแน่น ลูกพอดีคำ ไม่ขม ปลูกแบบปลอดสารพิษ' },
                 { id: 'p2', cucumberType: 'แตงกวาขนาดกลาง (ไซส์ M)', name: 'แตงกวาขนาดกลาง (ไซส์ M)', tag: 'ยอดนิยม • ทำอาหารทั่วไป', price: 30, stock: 80, desc: 'เนื้อเยอะ น้ำเยอะ เหมาะสำหรับผัด ผ่าใส่จาน หรือทำสลัด' },
                 { id: 'p3', cucumberType: 'แตงกวาขนาดใหญ่ (ไซส์ L)', name: 'แตงกวาขนาดใหญ่ (ไซส์ L)', tag: 'จัมโบ้ • คั้นน้ำ/ทำไส้กรอก', price: 25, stock: 40, desc: 'ผลใหญ่ ยาว เนื้อหนา เหมาะกับร้านอาหารและแปรรูป' },
-                { id: 'p4', cucumberType: 'แตงงอ', name: 'แตงงอ', tag: 'แตงงอธรรมชาติ', price: 40, stock: 20, desc: 'ทรงแปลกตา โตตามธรรมชาติ เนื้อแน่น กรอบพิเศษ หายาก' }
-            ];
-            localStorage.setItem('products', JSON.stringify(defaultProducts));
+                { id: 'p4', cucumberType: 'แตงงอ', name: 'แตงงอ', tag: 'แตงงอธรรมชาติ', price: 40, stock: 10, desc: 'ทรงแปลกตา โตตามธรรมชาติ เนื้อแน่น กรอบพิเศษ หายาก' }
+            ]));
         }
 
         if (!localStorage.getItem('allOrders')) {
@@ -489,32 +594,29 @@
             if (!currentUser) return;
             const products = JSON.parse(localStorage.getItem('products')) || [];
             let users = JSON.parse(localStorage.getItem('users')) || [];
-            let changed = false;
 
             if (Array.isArray(currentUser.bookings)) {
-                currentUser.bookings = currentUser.bookings.map(item => {
-                    const latestPrice = getLatestPrice(item.productName, item.price);
-                    if (item.price !== latestPrice) changed = true;
-                    return { ...item, price: latestPrice };
-                });
+                currentUser.bookings = currentUser.bookings.map(item => ({
+                    ...item,
+                    price: getLatestPrice(item.productName, item.price)
+                }));
             }
 
             users = users.map(u => {
                 if (Array.isArray(u.bookings)) {
-                    const updatedBookings = u.bookings.map(item => {
-                        const prod = products.find(p => p.name === item.productName);
-                        const latestPrice = prod ? Number(prod.price) : Number(item.price);
-                        if (item.price !== latestPrice && u.email === currentUser.email) changed = true;
-                        return { ...item, price: latestPrice };
-                    });
-                    return { ...u, bookings: updatedBookings };
+                    return {
+                        ...u,
+                        bookings: u.bookings.map(item => {
+                            const prod = products.find(p => p.name === item.productName);
+                            return { ...item, price: prod ? Number(prod.price) : Number(item.price) };
+                        })
+                    };
                 }
                 return u;
             });
 
             localStorage.setItem('users', JSON.stringify(users));
             localStorage.setItem('currentUser', JSON.stringify(currentUser));
-            return changed;
         }
 
         document.addEventListener('DOMContentLoaded', () => {
@@ -525,14 +627,106 @@
 
         function openModal(modalId) {
             document.getElementById(modalId).classList.remove('hidden');
-            if(modalId === 'cart-modal') {
+            if (modalId === 'cart-modal') {
                 syncUserBookingsWithLatestPrices();
+                togglePaymentBox();
                 renderCartModal();
             }
         }
 
         function closeModal(modalId) {
             document.getElementById(modalId).classList.add('hidden');
+        }
+
+        function openSlipModal(imgUrl) {
+            if (!imgUrl) return;
+            document.getElementById('slip-modal-img').src = imgUrl;
+            openModal('slip-modal');
+        }
+
+        function openReceiptModal(orderId) {
+            const allOrders = JSON.parse(localStorage.getItem('allOrders')) || [];
+            const order = allOrders.find(o => o.orderId === orderId);
+            if (!order) return;
+
+            const currentStage = normalizeOrderStage(order);
+            const payment = order.payment || { label: 'ไม่ระบุ', statusLabel: '', ref: '' };
+
+            document.getElementById('receipt-order-id').innerText = order.orderId;
+            document.getElementById('receipt-print-date').innerText = `พิมพ์เมื่อ: ${new Date().toLocaleString('th-TH')}`;
+
+            const rows = (order.items || []).map(i => {
+                const sub = (Number(i.price) || 0) * (Number(i.qty) || 0);
+                return `
+                    <tr class="border-b border-gray-100">
+                        <td class="py-2 text-gray-800">${i.productName}</td>
+                        <td class="py-2 text-center font-bold text-emerald-700">${i.qty} กก.</td>
+                        <td class="py-2 text-right text-gray-600">${i.price} ฿</td>
+                        <td class="py-2 text-right font-semibold text-gray-800">${sub} ฿</td>
+                    </tr>
+                `;
+            }).join('');
+
+            document.getElementById('receipt-body').innerHTML = `
+                <div class="grid grid-cols-2 gap-2 text-xs bg-gray-50 rounded-xl p-3 border border-gray-100">
+                    <div><span class="text-gray-400">ลูกค้า:</span> <b class="text-gray-800">${order.customerName}</b></div>
+                    <div><span class="text-gray-400">วันที่สั่ง:</span> <span class="text-gray-700">${order.date}</span></div>
+                    <div class="col-span-2"><span class="text-gray-400">ที่อยู่/จุดรับ:</span> <span class="text-gray-700">${order.address}</span></div>
+                    <div class="col-span-2"><span class="text-gray-400">นัดรับ/จัดส่ง:</span> <span class="text-emerald-700 font-semibold">${order.pickupTime}</span></div>
+                </div>
+                <table class="w-full text-xs">
+                    <thead>
+                        <tr class="border-b border-gray-200 text-gray-500">
+                            <th class="py-1.5 text-left">รายการ</th>
+                            <th class="py-1.5 text-center">จำนวน</th>
+                            <th class="py-1.5 text-right">ราคา/กก.</th>
+                            <th class="py-1.5 text-right">รวม</th>
+                        </tr>
+                    </thead>
+                    <tbody>${rows}</tbody>
+                </table>
+                <div class="flex justify-between items-center bg-emerald-50 rounded-xl px-3.5 py-2.5 border border-emerald-100">
+                    <span class="text-sm font-bold text-gray-700">ยอดสุทธิทั้งสิ้น</span>
+                    <span class="text-xl font-bold text-emerald-700">${order.total} บาท</span>
+                </div>
+                <div class="text-xs text-gray-600 flex flex-wrap justify-between gap-2">
+                    <span>💳 ชำระโดย: <b>${payment.label}</b> (${payment.statusLabel})</span>
+                    <span>📌 สถานะ: <b>${currentStage.label}</b></span>
+                </div>
+            `;
+            openModal('receipt-modal');
+        }
+
+        function togglePaymentBox() {
+            const selected = document.querySelector('input[name="payment-method"]:checked');
+            const box = document.getElementById('payment-transfer-box');
+            if (!box) return;
+            box.classList.toggle('hidden', selected && selected.value !== 'transfer');
+        }
+
+        function handleSlipUpload(event) {
+            const file = event.target.files && event.target.files[0];
+            const wrap = document.getElementById('payment-slip-preview-wrap');
+            const img = document.getElementById('payment-slip-preview');
+            if (!file) {
+                clearSlipUpload();
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                uploadedSlipDataUrl = e.target.result;
+                img.src = uploadedSlipDataUrl;
+                wrap.classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearSlipUpload() {
+            uploadedSlipDataUrl = null;
+            const fileEl = document.getElementById('payment-slip-file');
+            if (fileEl) fileEl.value = '';
+            const wrap = document.getElementById('payment-slip-preview-wrap');
+            if (wrap) wrap.classList.add('hidden');
         }
 
         function register(event) {
@@ -542,7 +736,7 @@
             const password = document.getElementById('reg-password').value;
 
             let users = JSON.parse(localStorage.getItem('users')) || [];
-            if(users.some(u => u.email === email)) {
+            if (users.some(u => u.email === email)) {
                 showToast('อีเมลนี้ถูกใช้งานแล้ว กรุณาใช้อีเมลอื่น', 'warning');
                 return;
             }
@@ -563,10 +757,10 @@
             const email = document.getElementById('login-email').value.trim();
             const password = document.getElementById('login-password').value;
 
-            let users = JSON.parse(localStorage.getItem('users')) || [];
-            let user = users.find(u => u.email === email && u.password === password);
+            const users = JSON.parse(localStorage.getItem('users')) || [];
+            const user = users.find(u => u.email === email && u.password === password);
 
-            if(user) {
+            if (user) {
                 currentUser = user;
                 syncUserBookingsWithLatestPrices();
                 localStorage.setItem('currentUser', JSON.stringify(currentUser));
@@ -594,15 +788,13 @@
             const bookingSection = document.getElementById('booking-section');
             const heroTrackBtn = document.getElementById('hero-track-btn');
 
-            if(currentUser) {
+            if (currentUser) {
                 syncUserBookingsWithLatestPrices();
                 const initial = currentUser.name ? currentUser.name.charAt(0).toUpperCase() : 'U';
 
                 authNav.innerHTML = `
                     <div onclick="openProfileModal()" class="flex items-center space-x-2 bg-emerald-50 hover:bg-emerald-100 cursor-pointer px-3 py-1.5 rounded-2xl transition border border-emerald-200">
-                        <div class="w-8 h-8 bg-gradient-to-br from-emerald-600 to-teal-600 text-white rounded-xl flex items-center justify-center font-bold text-sm shadow-xs">
-                            ${initial}
-                        </div>
+                        <div class="w-8 h-8 bg-gradient-to-br from-emerald-600 to-teal-600 text-white rounded-xl flex items-center justify-center font-bold text-sm shadow-xs">${initial}</div>
                         <span class="text-gray-700 font-semibold text-sm hidden md:inline">${currentUser.name}</span>
                     </div>
                     <button onclick="logout()" class="text-rose-500 hover:bg-rose-50 text-sm font-medium px-3 py-1.5 rounded-xl transition">ออกจากระบบ</button>
@@ -631,7 +823,6 @@
                     <button onclick="openModal('login-modal')" class="text-gray-600 hover:text-emerald-600 font-semibold px-3.5 py-2 text-sm rounded-xl hover:bg-emerald-50/70 transition">เข้าสู่ระบบ</button>
                     <button onclick="openModal('register-modal')" class="bg-gradient-to-r from-emerald-600 to-teal-600 text-white px-4 py-2 rounded-xl text-sm hover:from-emerald-700 hover:to-teal-700 transition font-semibold shadow-sm shadow-emerald-200">สมัครสมาชิก</button>
                 `;
-                
                 customerView.classList.remove('hidden');
                 adminView.classList.add('hidden');
                 cartIconContainer.classList.add('hidden');
@@ -662,35 +853,30 @@
             const input = document.getElementById(`qty-${productId}`);
             if (!input || input.disabled) return;
             const current = parseInt(input.value, 10) || 1;
-            const next = Math.min(Math.max(1, maxStock), Math.max(1, current + delta));
-            input.value = next;
+            input.value = Math.min(Math.max(1, maxStock), Math.max(1, current + delta));
         }
 
         function renderProducts() {
             const productList = document.getElementById('product-list');
-            if(!productList) return;
+            if (!productList) return;
             
-            let products = JSON.parse(localStorage.getItem('products')) || [];
-            productList.innerHTML = '';
+            const products = JSON.parse(localStorage.getItem('products')) || [];
 
-            products.forEach(p => {
-                const isOutOfStock = Number(p.stock) <= 0;
+            productList.innerHTML = products.map(p => {
+                const stockNum = Number(p.stock) || 0;
+                const isOutOfStock = stockNum <= 0;
+                const isLowStock = stockNum > 0 && stockNum <= 10;
                 const visual = getProductVisual(p.cucumberType || '');
                 const safeId = p.id || p.name;
 
-                productList.innerHTML += `
+                return `
                     <div class="group bg-white rounded-3xl shadow-sm overflow-hidden border border-emerald-100/90 hover:shadow-xl hover:shadow-emerald-900/10 hover:-translate-y-1.5 transition-all duration-300 flex flex-col">
-                        <!-- Visual Top Header -->
                         <div class="relative h-32 bg-gradient-to-br ${visual.gradient} p-4 flex flex-col justify-between text-white overflow-hidden">
-                            <div class="absolute -right-4 -bottom-5 text-7xl opacity-25 group-hover:scale-110 group-hover:rotate-6 transition-transform duration-300 select-none">
-                                ${visual.icon}
-                            </div>
+                            <div class="absolute -right-4 -bottom-5 text-7xl opacity-25 group-hover:scale-110 group-hover:rotate-6 transition-transform duration-300 select-none">${visual.icon}</div>
                             <div class="flex items-center justify-between gap-2 relative z-10">
-                                <span class="text-[11px] bg-white/25 backdrop-blur-xs px-2.5 py-1 rounded-full font-semibold border border-white/20">
-                                    ${p.cucumberType}
-                                </span>
-                                <span class="text-[11px] px-2.5 py-0.5 rounded-full font-semibold ${isOutOfStock ? 'bg-rose-500 text-white' : 'bg-black/20 text-white'}">
-                                    ${isOutOfStock ? 'หมดชั่วคราว' : `เหลือ ${p.stock} กก.`}
+                                <span class="text-[11px] bg-white/25 backdrop-blur-xs px-2.5 py-1 rounded-full font-semibold border border-white/20">${p.cucumberType}</span>
+                                <span class="text-sm px-3 py-1 rounded-full font-bold ${isOutOfStock ? 'bg-rose-500 text-white' : isLowStock ? 'bg-amber-400 text-amber-950 shadow-xs' : 'bg-white text-emerald-800 shadow-xs'}">
+                                    ${isOutOfStock ? 'หมดชั่วคราว' : isLowStock ? `ใกล้หมด ${stockNum} กก.` : `คงเหลือ ${stockNum} กก.`}
                                 </span>
                             </div>
                             <div class="relative z-10 flex items-center gap-2">
@@ -699,7 +885,6 @@
                             </div>
                         </div>
 
-                        <!-- Card Content -->
                         <div class="p-5 flex flex-col flex-grow justify-between">
                             <div>
                                 <span class="inline-block text-[11px] text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-md font-semibold">${p.tag}</span>
@@ -708,17 +893,16 @@
                             </div>
 
                             <div class="mt-5 pt-4 border-t border-gray-100 flex flex-col gap-3.5">
-                                <div class="flex justify-between items-center">
-                                    <div>
-                                        <div class="flex items-baseline gap-1">
-                                            <span class="text-emerald-600 font-bold text-2xl">${p.price}</span>
-                                            <span class="text-xs font-semibold text-gray-500">บาท/กก.</span>
-                                        </div>
+                                <div class="flex justify-between items-center gap-2">
+                                    <div class="flex items-baseline gap-1">
+                                        <span class="text-emerald-600 font-bold text-2xl">${p.price}</span>
+                                        <span class="text-sm font-bold text-gray-600">บาท/กก.</span>
                                     </div>
                                     <div class="flex items-center bg-gray-50 border border-gray-200 rounded-xl p-0.5">
-                                        <button type="button" onclick="changeProductQtyInput('${safeId}', -1, ${p.stock})" ${isOutOfStock ? 'disabled' : ''} class="w-7 h-7 rounded-lg hover:bg-white text-gray-600 font-bold text-sm transition disabled:opacity-40">-</button>
-                                        <input type="number" id="qty-${safeId}" min="1" max="${Math.max(1, p.stock)}" value="1" ${isOutOfStock ? 'disabled' : ''} class="w-10 text-center bg-transparent text-sm font-bold text-gray-800 focus:outline-none disabled:text-gray-400">
-                                        <button type="button" onclick="changeProductQtyInput('${safeId}', 1, ${p.stock})" ${isOutOfStock ? 'disabled' : ''} class="w-7 h-7 rounded-lg hover:bg-white text-emerald-600 font-bold text-sm transition disabled:opacity-40">+</button>
+                                        <button type="button" onclick="changeProductQtyInput('${safeId}', -1, ${stockNum})" ${isOutOfStock ? 'disabled' : ''} class="w-8 h-8 rounded-lg hover:bg-white text-gray-600 font-bold text-base transition disabled:opacity-40">-</button>
+                                        <input type="number" id="qty-${safeId}" min="1" max="${Math.max(1, stockNum)}" value="1" ${isOutOfStock ? 'disabled' : ''} class="w-11 text-center bg-transparent text-base font-bold text-gray-800 focus:outline-none disabled:text-gray-400">
+                                        <button type="button" onclick="changeProductQtyInput('${safeId}', 1, ${stockNum})" ${isOutOfStock ? 'disabled' : ''} class="w-8 h-8 rounded-lg hover:bg-white text-emerald-600 font-bold text-base transition disabled:opacity-40">+</button>
+                                        <span class="text-sm font-bold text-emerald-700 pr-2 pl-0.5">กก.</span>
                                     </div>
                                 </div>
                                 <button onclick="handleBooking('${p.name}', '${safeId}')" ${isOutOfStock ? 'disabled' : ''} class="w-full py-2.5 rounded-xl text-sm transition font-semibold shadow-sm ${isOutOfStock ? 'bg-gray-200 text-gray-400 cursor-not-allowed' : 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white hover:from-emerald-700 hover:to-teal-700 shadow-emerald-200 cursor-pointer'}">
@@ -728,7 +912,7 @@
                         </div>
                     </div>
                 `;
-            });
+            }).join('');
         }
 
         function addNewProduct(event) {
@@ -741,7 +925,7 @@
             const desc = document.getElementById('new-prod-desc').value.trim();
 
             let products = JSON.parse(localStorage.getItem('products')) || [];
-            if(products.some(p => p.name === name)) {
+            if (products.some(p => p.name === name)) {
                 showToast('มีชื่อสินค้านี้อยู่แล้วในระบบ', 'warning');
                 return;
             }
@@ -758,49 +942,46 @@
 
         function renderAdminProducts() {
             const container = document.getElementById('admin-product-list');
-            if(!container) return;
+            if (!container) return;
 
-            let products = JSON.parse(localStorage.getItem('products')) || [];
-            container.innerHTML = '';
-
-            if(products.length === 0) {
+            const products = JSON.parse(localStorage.getItem('products')) || [];
+            if (products.length === 0) {
                 container.innerHTML = `<tr><td colspan="5" class="text-center py-6 text-gray-400">ยังไม่มีสินค้าในระบบ</td></tr>`;
                 return;
             }
 
-            products.forEach((p, index) => {
-                container.innerHTML += `
-                    <tr class="border-b border-gray-100 hover:bg-emerald-50/30 transition">
-                        <td class="py-3.5 px-3 font-semibold text-emerald-700">${p.cucumberType}</td>
-                        <td class="py-3.5 px-3 font-medium">${p.name}<br><span class="text-xs text-gray-400">${p.tag}</span></td>
-                        <td class="py-3.5 px-3">
-                            <div class="flex items-center space-x-1.5">
-                                <button onclick="adjustPrice('${p.name}', -5)" class="bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold w-7 h-7 rounded-lg flex items-center justify-center transition" title="ลดราคา 5 บาท">-</button>
-                                <input type="number" id="admin-price-${index}" value="${p.price}" min="1" class="w-16 text-center border border-gray-200 rounded-lg px-1 py-1 text-sm font-bold text-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-500">
-                                <button onclick="adjustPrice('${p.name}', 5)" class="bg-emerald-100 hover:bg-emerald-200 text-emerald-700 font-bold w-7 h-7 rounded-lg flex items-center justify-center transition" title="เพิ่มราคา 5 บาท">+</button>
-                                <button onclick="saveAdminPrice('${p.name}', ${index})" class="bg-gray-800 hover:bg-gray-900 text-white text-xs px-2.5 py-1.5 rounded-lg transition">บันทึก</button>
-                            </div>
-                        </td>
-                        <td class="py-3.5 px-3">
-                            <div class="flex items-center space-x-1.5">
-                                <button onclick="adjustStock('${p.name}', -5)" class="bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold w-7 h-7 rounded-lg flex items-center justify-center transition" title="ลดสต็อก 5 กก.">-</button>
-                                <input type="number" id="admin-stock-${index}" value="${p.stock}" min="0" class="w-16 text-center border border-gray-200 rounded-lg px-1 py-1 text-sm font-bold text-gray-800 focus:outline-none focus:ring-1 focus:ring-emerald-500">
-                                <button onclick="adjustStock('${p.name}', 5)" class="bg-emerald-100 hover:bg-emerald-200 text-emerald-700 font-bold w-7 h-7 rounded-lg flex items-center justify-center transition" title="เพิ่มสต็อก 5 กก.">+</button>
-                                <button onclick="saveAdminStock('${p.name}', ${index})" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-2.5 py-1.5 rounded-lg transition">บันทึก</button>
-                            </div>
-                        </td>
-                        <td class="py-3.5 px-3">
-                            <button onclick="deleteProduct('${p.name}')" class="text-rose-600 hover:bg-rose-100 text-xs bg-rose-50 px-3 py-1.5 rounded-lg font-medium transition">ลบสินค้า</button>
-                        </td>
-                    </tr>
-                `;
-            });
+            container.innerHTML = products.map((p, index) => `
+                <tr class="border-b border-gray-100 hover:bg-emerald-50/30 transition">
+                    <td class="py-3.5 px-3 font-semibold text-emerald-700">${p.cucumberType}</td>
+                    <td class="py-3.5 px-3 font-medium">${p.name}<br><span class="text-xs text-gray-400">${p.tag}</span></td>
+                    <td class="py-3.5 px-3">
+                        <div class="flex items-center space-x-1.5">
+                            <button onclick="adjustPrice('${p.name}', -5)" class="bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold w-7 h-7 rounded-lg flex items-center justify-center transition">-</button>
+                            <input type="number" id="admin-price-${index}" value="${p.price}" min="1" class="w-16 text-center border border-gray-200 rounded-lg px-1 py-1 text-sm font-bold text-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-500">
+                            <button onclick="adjustPrice('${p.name}', 5)" class="bg-emerald-100 hover:bg-emerald-200 text-emerald-700 font-bold w-7 h-7 rounded-lg flex items-center justify-center transition">+</button>
+                            <button onclick="saveAdminPrice('${p.name}', ${index})" class="bg-gray-800 hover:bg-gray-900 text-white text-xs px-2.5 py-1.5 rounded-lg transition">บันทึก</button>
+                        </div>
+                    </td>
+                    <td class="py-3.5 px-3">
+                        <div class="flex items-center space-x-1.5">
+                            <button onclick="adjustStock('${p.name}', -5)" class="bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold w-7 h-7 rounded-lg flex items-center justify-center transition">-</button>
+                            <input type="number" id="admin-stock-${index}" value="${p.stock}" min="0" class="w-16 text-center border border-gray-200 rounded-lg px-1 py-1 text-base font-bold text-emerald-800 focus:outline-none focus:ring-1 focus:ring-emerald-500">
+                            <span class="text-sm font-bold text-emerald-700">กก.</span>
+                            <button onclick="adjustStock('${p.name}', 5)" class="bg-emerald-100 hover:bg-emerald-200 text-emerald-700 font-bold w-7 h-7 rounded-lg flex items-center justify-center transition">+</button>
+                            <button onclick="saveAdminStock('${p.name}', ${index})" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-2.5 py-1.5 rounded-lg transition">บันทึก</button>
+                        </div>
+                    </td>
+                    <td class="py-3.5 px-3">
+                        <button onclick="deleteProduct('${p.name}')" class="text-rose-600 hover:bg-rose-100 text-xs bg-rose-50 px-3 py-1.5 rounded-lg font-medium transition">ลบสินค้า</button>
+                    </td>
+                </tr>
+            `).join('');
         }
 
         function adjustPrice(productName, amount) {
             let products = JSON.parse(localStorage.getItem('products')) || [];
-            let p = products.find(prod => prod.name === productName);
-            if(p) {
+            const p = products.find(prod => prod.name === productName);
+            if (p) {
                 p.price = Math.max(1, p.price + amount);
                 localStorage.setItem('products', JSON.stringify(products));
                 syncUserBookingsWithLatestPrices();
@@ -810,17 +991,14 @@
         }
 
         function saveAdminPrice(productName, index) {
-            const inputVal = document.getElementById(`admin-price-${index}`).value;
-            const newPrice = parseInt(inputVal);
-
-            if(isNaN(newPrice) || newPrice < 1) {
+            const newPrice = parseInt(document.getElementById(`admin-price-${index}`).value);
+            if (isNaN(newPrice) || newPrice < 1) {
                 showToast('กรุณากรอกราคาให้ถูกต้อง (มากกว่า 0)', 'warning');
                 return;
             }
-
             let products = JSON.parse(localStorage.getItem('products')) || [];
-            let p = products.find(prod => prod.name === productName);
-            if(p) {
+            const p = products.find(prod => prod.name === productName);
+            if (p) {
                 p.price = newPrice;
                 localStorage.setItem('products', JSON.stringify(products));
                 syncUserBookingsWithLatestPrices();
@@ -832,8 +1010,8 @@
 
         function adjustStock(productName, amount) {
             let products = JSON.parse(localStorage.getItem('products')) || [];
-            let p = products.find(prod => prod.name === productName);
-            if(p) {
+            const p = products.find(prod => prod.name === productName);
+            if (p) {
                 p.stock = Math.max(0, (Number(p.stock) || 0) + amount);
                 localStorage.setItem('products', JSON.stringify(products));
                 renderProducts();
@@ -842,17 +1020,14 @@
         }
 
         function saveAdminStock(productName, index) {
-            const inputVal = document.getElementById(`admin-stock-${index}`).value;
-            const newStock = parseInt(inputVal);
-
-            if(isNaN(newStock) || newStock < 0) {
+            const newStock = parseInt(document.getElementById(`admin-stock-${index}`).value);
+            if (isNaN(newStock) || newStock < 0) {
                 showToast('กรุณากรอกจำนวนสต็อกให้ถูกต้อง (0 ขึ้นไป)', 'warning');
                 return;
             }
-
             let products = JSON.parse(localStorage.getItem('products')) || [];
-            let p = products.find(prod => prod.name === productName);
-            if(p) {
+            const p = products.find(prod => prod.name === productName);
+            if (p) {
                 p.stock = newStock;
                 localStorage.setItem('products', JSON.stringify(products));
                 renderProducts();
@@ -862,29 +1037,26 @@
         }
 
         function deleteProduct(productName) {
-            if(!confirm(`คุณต้องการลบ "${productName}" ใช่หรือไม่?`)) return;
-
+            if (!confirm(`คุณต้องการลบ "${productName}" ใช่หรือไม่?`)) return;
             let products = JSON.parse(localStorage.getItem('products')) || [];
             products = products.filter(p => p.name !== productName);
             localStorage.setItem('products', JSON.stringify(products));
-
             renderProducts();
             renderAdminProducts();
             showToast('ลบสินค้าเรียบร้อยแล้ว', 'info');
         }
 
         function handleBooking(productName, safeId) {
-            if(!currentUser) {
+            if (!currentUser) {
                 showToast('กรุณาเข้าสู่ระบบก่อนทำการจองแตงกวา', 'warning');
                 openModal('login-modal');
                 return;
             }
-
             const qtyInput = document.getElementById(`qty-${safeId || productName}`);
             const qty = parseInt(qtyInput ? qtyInput.value : 1);
 
-            let products = JSON.parse(localStorage.getItem('products')) || [];
-            let product = products.find(p => p.name === productName);
+            const products = JSON.parse(localStorage.getItem('products')) || [];
+            const product = products.find(p => p.name === productName);
             const price = product ? Number(product.price) : 0;
 
             if (!product || product.stock < qty) {
@@ -893,11 +1065,10 @@
             }
 
             let users = JSON.parse(localStorage.getItem('users')) || [];
-            let userIndex = users.findIndex(u => u.email === currentUser.email);
+            const userIndex = users.findIndex(u => u.email === currentUser.email);
+            if (!currentUser.bookings) currentUser.bookings = [];
 
-            if(!currentUser.bookings) currentUser.bookings = [];
-
-            let existingItem = currentUser.bookings.find(item => item.productName === productName);
+            const existingItem = currentUser.bookings.find(item => item.productName === productName);
             if (existingItem) {
                 if (product.stock < existingItem.qty + qty) {
                     showToast(`จำนวนรวมในตะกร้าเกินสต็อกคงเหลือ (${product.stock} กก.)`, 'warning');
@@ -907,21 +1078,12 @@
                 existingItem.price = price;
                 existingItem.date = new Date().toLocaleString('th-TH');
             } else {
-                currentUser.bookings.push({
-                    productName,
-                    price,
-                    qty,
-                    date: new Date().toLocaleString('th-TH')
-                });
+                currentUser.bookings.push({ productName, price, qty, date: new Date().toLocaleString('th-TH') });
             }
 
-            if(userIndex !== -1) {
-                users[userIndex].bookings = currentUser.bookings;
-            }
-
+            if (userIndex !== -1) users[userIndex].bookings = currentUser.bookings;
             localStorage.setItem('users', JSON.stringify(users));
             localStorage.setItem('currentUser', JSON.stringify(currentUser));
-
             updateCartBadge();
             showToast(`เพิ่ม "${productName}" ${qty} กก. ลงในตะกร้าแล้ว!`, 'success');
         }
@@ -929,7 +1091,6 @@
         function renderCartModal() {
             const container = document.getElementById('cart-items-container');
             const totalPriceEl = document.getElementById('cart-total-price');
-            container.innerHTML = '';
 
             if (!currentUser || !currentUser.bookings || currentUser.bookings.length === 0) {
                 container.innerHTML = `<div class="text-gray-400 text-center py-8 text-sm">🛒 ตะกร้าของคุณยังว่างเปล่า</div>`;
@@ -938,35 +1099,33 @@
             }
 
             let total = 0;
-            currentUser.bookings.forEach((item, index) => {
+            container.innerHTML = currentUser.bookings.map((item, index) => {
                 const currentUnitPrice = getLatestPrice(item.productName, item.price);
-                let subtotal = currentUnitPrice * item.qty;
+                const subtotal = currentUnitPrice * item.qty;
                 total += subtotal;
-                container.innerHTML += `
+                return `
                     <div class="py-3 flex justify-between items-center">
                         <div>
                             <h4 class="font-bold text-gray-800 text-sm">${item.productName}</h4>
-                            <p class="text-xs text-gray-500 mt-0.5">${currentUnitPrice} บาท × ${item.qty} กก. = <span class="text-emerald-600 font-bold">${subtotal} บาท</span></p>
+                            <p class="text-sm text-gray-600 mt-0.5">${currentUnitPrice} บาท × <span class="text-lg font-bold text-emerald-700">${item.qty} กก.</span> = <span class="text-emerald-600 font-bold">${subtotal} บาท</span></p>
                         </div>
                         <button onclick="removeFromCart(${index})" class="text-rose-500 hover:bg-rose-50 text-xs font-semibold px-2.5 py-1.5 rounded-lg transition">&times; ลบ</button>
                     </div>
                 `;
-            });
+            }).join('');
             totalPriceEl.innerText = `${total} บาท`;
         }
 
         function removeFromCart(index) {
-            if(!currentUser || !currentUser.bookings) return;
+            if (!currentUser || !currentUser.bookings) return;
             currentUser.bookings.splice(index, 1);
-            
             let users = JSON.parse(localStorage.getItem('users')) || [];
-            let userIndex = users.findIndex(u => u.email === currentUser.email);
-            if(userIndex !== -1) {
+            const userIndex = users.findIndex(u => u.email === currentUser.email);
+            if (userIndex !== -1) {
                 users[userIndex].bookings = currentUser.bookings;
                 localStorage.setItem('users', JSON.stringify(users));
             }
             localStorage.setItem('currentUser', JSON.stringify(currentUser));
-
             renderCartModal();
             updateCartBadge();
         }
@@ -976,101 +1135,144 @@
                 showToast('ตะกร้าของคุณว่างเปล่า', 'warning');
                 return;
             }
-
             syncUserBookingsWithLatestPrices();
 
             const address = document.getElementById('checkout-address').value.trim();
             const pickupTime = document.getElementById('checkout-time').value;
+            const paymentMethodInput = document.querySelector('input[name="payment-method"]:checked');
+            const paymentMethod = paymentMethodInput ? paymentMethodInput.value : 'transfer';
+            const paymentRef = document.getElementById('payment-ref').value.trim();
 
             if (!address) {
                 showToast('กรุณากรอกที่อยู่จัดส่ง หรือสถานที่รับสินค้า', 'warning');
                 document.getElementById('checkout-address').focus();
                 return;
             }
-
             if (!pickupTime) {
                 showToast('กรุณาระบุเวลาที่จะมารับ หรือให้จัดส่ง', 'warning');
                 document.getElementById('checkout-time').focus();
                 return;
             }
+            if (paymentMethod === 'transfer' && !uploadedSlipDataUrl && !paymentRef) {
+                showToast('กรุณาแนบสลิปการโอนเงิน หรือกรอกเลขท้ายอ้างอิงการโอน', 'warning');
+                return;
+            }
 
-            let products = JSON.parse(localStorage.getItem('products')) || [];
-
-            for (let item of currentUser.bookings) {
-                let prod = products.find(p => p.name === item.productName);
+            const products = JSON.parse(localStorage.getItem('products')) || [];
+            for (const item of currentUser.bookings) {
+                const prod = products.find(p => p.name === item.productName);
                 if (!prod || prod.stock < item.qty) {
                     showToast(`สินค้า "${item.productName}" มีสต็อกไม่เพียงพอ (เหลือ ${prod ? prod.stock : 0} กก.)`, 'error');
                     return;
                 }
             }
 
-            const pricedItems = currentUser.bookings.map(item => {
-                const latestPrice = getLatestPrice(item.productName, item.price);
-                return { ...item, price: latestPrice };
-            });
+            const pricedItems = currentUser.bookings.map(item => ({
+                ...item,
+                price: getLatestPrice(item.productName, item.price)
+            }));
 
-            pricedItems.forEach(item => {
-                let prod = products.find(p => p.name === item.productName);
-                if (prod) prod.stock -= item.qty;
-            });
-            localStorage.setItem('products', JSON.stringify(products));
-
-            const formattedPickupTime = new Date(pickupTime).toLocaleString('th-TH', {
-                dateStyle: 'medium',
-                timeStyle: 'short'
-            });
-
+            const formattedPickupTime = new Date(pickupTime).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' });
             const nowText = new Date().toLocaleString('th-TH');
             let allOrders = JSON.parse(localStorage.getItem('allOrders')) || [];
-            let orderId = 'ORD-' + Math.floor(100000 + Math.random() * 900000);
-            let totalAmount = pricedItems.reduce((sum, item) => sum + (item.price * item.qty), 0);
+            const orderId = 'ORD-' + Math.floor(100000 + Math.random() * 900000);
+            const totalAmount = pricedItems.reduce((sum, item) => sum + (item.price * item.qty), 0);
 
-            let newOrder = {
+            allOrders.push({
                 orderId,
                 customerName: currentUser.name,
                 customerEmail: currentUser.email,
                 items: pricedItems,
-                address: address,
+                address,
                 pickupTime: formattedPickupTime,
                 total: totalAmount,
                 date: nowText,
                 stageStep: 1,
                 status: ORDER_STAGES[0].label,
+                stockDeducted: false,
+                cancelled: false,
+                cancelledBy: null,
+                cancelReason: '',
                 confirmedAt: null,
-                updatedAt: nowText
-            };
+                updatedAt: nowText,
+                payment: {
+                    method: paymentMethod,
+                    label: paymentMethod === 'transfer' ? 'โอนเงิน / พร้อมเพย์' : 'เก็บเงินปลายทาง / ตอนรับ',
+                    ref: paymentRef,
+                    slipDataUrl: paymentMethod === 'transfer' ? uploadedSlipDataUrl : null,
+                    statusLabel: paymentMethod === 'transfer' ? 'ส่งสลิปรอแอดมินตรวจ' : 'ชำระตอนรับสินค้า'
+                }
+            });
 
-            allOrders.push(newOrder);
             localStorage.setItem('allOrders', JSON.stringify(allOrders));
-
             currentUser.bookings = [];
             let users = JSON.parse(localStorage.getItem('users')) || [];
-            let userIndex = users.findIndex(u => u.email === currentUser.email);
-            if(userIndex !== -1) {
-                users[userIndex].bookings = [];
-            }
+            const userIndex = users.findIndex(u => u.email === currentUser.email);
+            if (userIndex !== -1) users[userIndex].bookings = [];
             localStorage.setItem('users', JSON.stringify(users));
             localStorage.setItem('currentUser', JSON.stringify(currentUser));
 
             document.getElementById('checkout-address').value = '';
             document.getElementById('checkout-time').value = '';
+            document.getElementById('payment-ref').value = '';
+            clearSlipUpload();
 
             closeModal('cart-modal');
             updateCartBadge();
             renderProducts();
             renderCustomerOrders();
+            showToast(`ส่งคำสั่งจอง ${orderId} แล้ว รอแอดมินยืนยันก่อนหักสต็อก กก.`, 'info');
+        }
 
-            showToast(`สั่งซื้อสำเร็จ! เลขออเดอร์ ${orderId} ส่งให้ร้านแล้ว`, 'success');
+        function cancelOrderByCustomer(orderId) {
+            if (!confirm(`คุณต้องการยกเลิกคำสั่งซื้อ ${orderId} ใช่หรือไม่?`)) return;
+            let allOrders = JSON.parse(localStorage.getItem('allOrders')) || [];
+            const order = allOrders.find(o => o.orderId === orderId);
+            if (!order || order.stageStep !== 1 || order.cancelled) return;
+
+            order.cancelled = true;
+            order.stageStep = 0;
+            order.cancelledBy = 'customer';
+            order.cancelReason = 'ลูกค้ายกเลิกก่อนร้านยืนยัน';
+            order.status = 'ลูกค้ายกเลิกคำสั่งซื้อ';
+            order.updatedAt = new Date().toLocaleString('th-TH');
+
+            localStorage.setItem('allOrders', JSON.stringify(allOrders));
+            renderCustomerOrders();
+            showToast(`ยกเลิกคำสั่งซื้อ ${orderId} เรียบร้อยแล้ว`, 'info');
+        }
+
+        function rejectOrderByAdmin(index) {
+            let allOrders = JSON.parse(localStorage.getItem('allOrders')) || [];
+            const order = allOrders[index];
+            if (!order || order.cancelled || order.stageStep !== 1) return;
+
+            const reason = prompt(`ระบุเหตุผลที่ปฏิเสธออเดอร์ ${order.orderId}:`, 'สลิปไม่ถูกต้อง / สินค้าไม่เพียงพอ');
+            if (reason === null) return;
+
+            order.cancelled = true;
+            order.stageStep = 0;
+            order.cancelledBy = 'admin';
+            order.cancelReason = reason.trim() || 'ร้านค้าปฏิเสธคำสั่งซื้อ';
+            order.status = 'ร้านปฏิเสธคำสั่งซื้อ';
+            order.updatedAt = new Date().toLocaleString('th-TH');
+            if (order.payment && order.payment.method === 'transfer') {
+                order.payment.statusLabel = 'ไม่ผ่านการตรวจสอบ';
+            }
+
+            localStorage.setItem('allOrders', JSON.stringify(allOrders));
+            renderAdminOrders();
+            showToast(`ปฏิเสธออเดอร์ ${order.orderId} เรียบร้อยแล้ว (ไม่หักสต็อก กก.)`, 'warning');
         }
 
         function renderCustomerOrders() {
             const container = document.getElementById('order-history-list');
-            if(!container) return;
+            if (!container || !currentUser) return;
 
-            let allOrders = JSON.parse(localStorage.getItem('allOrders')) || [];
-            let myOrders = allOrders.filter(o => o.customerEmail === currentUser.email).slice().reverse();
+            const allOrders = JSON.parse(localStorage.getItem('allOrders')) || [];
+            const myOrders = allOrders.filter(o => o.customerEmail === currentUser.email).slice().reverse();
 
-            if(myOrders.length === 0) {
+            if (myOrders.length === 0) {
                 container.innerHTML = `
                     <div class="bg-white/90 rounded-3xl shadow-sm border border-emerald-100 p-10 text-center text-gray-400 text-sm">
                         <div class="text-3xl mb-2">📭</div>
@@ -1082,15 +1284,18 @@
 
             container.innerHTML = myOrders.map((order) => {
                 const currentStage = normalizeOrderStage(order);
-                const progressPercent = Math.round(((currentStage.step - 1) / (ORDER_STAGES.length - 1)) * 100);
+                const isCancelled = order.cancelled || currentStage.step === 0;
+                const progressPercent = isCancelled ? 0 : Math.round(((currentStage.step - 1) / (ORDER_STAGES.length - 1)) * 100);
+                const paymentLabel = order.payment ? order.payment.label : 'ไม่ระบุ';
+                const paymentStatus = order.payment ? order.payment.statusLabel : '';
 
                 const itemsDesc = (order.items || []).map(i =>
-                    `<span class="inline-flex items-center gap-1 bg-emerald-50/80 text-gray-800 border border-emerald-100 px-3 py-1 rounded-xl text-xs mr-1.5 mb-1">🥒 ${i.productName} <b class="text-emerald-700">${i.qty} กก.</b> (${i.price}฿/กก.)</span>`
+                    `<span class="inline-flex items-center gap-1.5 bg-emerald-50/80 text-gray-800 border border-emerald-100 px-3 py-1.5 rounded-xl text-xs mr-1.5 mb-1">🥒 ${i.productName} <b class="text-base text-emerald-700">${i.qty} กก.</b> (${i.price}฿/กก.)</span>`
                 ).join('');
 
                 const stepsHtml = ORDER_STAGES.map((st) => {
-                    const isDone = currentStage.step > st.step;
-                    const isCurrent = currentStage.step === st.step;
+                    const isDone = !isCancelled && currentStage.step > st.step;
+                    const isCurrent = !isCancelled && currentStage.step === st.step;
                     const cardClass = isDone
                         ? 'bg-emerald-50/70 border-emerald-200'
                         : isCurrent
@@ -1101,58 +1306,99 @@
                         : isCurrent
                             ? 'bg-emerald-500 text-white border-emerald-500 animate-pulse'
                             : 'bg-gray-200 text-gray-500 border-gray-200';
-                    const textClass = isDone || isCurrent ? 'text-gray-800 font-semibold' : 'text-gray-400';
-
                     return `
                         <div class="flex items-center gap-2.5 border rounded-2xl px-3 py-2.5 transition ${cardClass}">
-                            <span class="w-6 h-6 rounded-full border text-xs font-bold flex items-center justify-center shrink-0 ${circleClass}">
-                                ${isDone ? '✓' : st.step}
-                            </span>
-                            <span class="text-xs leading-tight ${textClass}">${st.label}</span>
+                            <span class="w-6 h-6 rounded-full border text-xs font-bold flex items-center justify-center shrink-0 ${circleClass}">${isDone ? '✓' : st.step}</span>
+                            <span class="text-xs leading-tight ${isDone || isCurrent ? 'text-gray-800 font-semibold' : 'text-gray-400'}">${st.label}</span>
                         </div>
                     `;
                 }).join('');
 
                 return `
-                    <div class="bg-white/95 backdrop-blur-xs rounded-3xl shadow-sm hover:shadow-md transition border border-emerald-100 p-6">
+                    <div class="bg-white/95 backdrop-blur-xs rounded-3xl shadow-sm hover:shadow-md transition border ${isCancelled ? 'border-rose-200' : 'border-emerald-100'} p-6">
                         <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pb-4 border-b border-gray-100">
                             <div>
                                 <div class="flex items-center gap-2 flex-wrap">
                                     <span class="font-bold text-emerald-700 text-base bg-emerald-50 px-3 py-0.5 rounded-lg">${order.orderId}</span>
                                     <span class="text-xs text-gray-400">สั่งเมื่อ ${order.date}</span>
-                                    ${order.confirmedAt ? `<span class="text-xs font-semibold text-sky-700 bg-sky-50 border border-sky-200 px-2.5 py-0.5 rounded-full">✓ ร้านยืนยันสินค้าแล้ว (${order.confirmedAt})</span>` : ''}
+                                    <span class="text-xs font-semibold text-sky-700 bg-sky-50 border border-sky-200 px-2.5 py-0.5 rounded-full">💳 ${paymentLabel} • ${paymentStatus}</span>
+                                    ${order.stockDeducted ? `<span class="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">✓ หักสต็อก กก. แล้ว</span>` : isCancelled ? `<span class="text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-0.5 rounded-full">ไม่หักสต็อก กก.</span>` : `<span class="text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full">⏳ รอแอดมินยืนยันเพื่อหักสต็อก</span>`}
                                 </div>
                                 <div class="mt-2.5">${itemsDesc}</div>
                             </div>
                             <div class="flex items-center md:flex-col md:items-end justify-between gap-2">
-                                <span class="px-3.5 py-1 rounded-full text-xs font-semibold ${currentStage.badgeClass}">
-                                    ${currentStage.label}
-                                </span>
+                                <span class="px-3.5 py-1 rounded-full text-xs font-semibold ${currentStage.badgeClass}">${currentStage.label}</span>
                                 <span class="text-xl font-bold text-gray-800">${order.total} <span class="text-xs font-normal text-gray-500">บาท</span></span>
                             </div>
                         </div>
 
-                        <!-- Progress Bar & Stepper ความคืบหน้าของสินค้า -->
-                        <div class="mt-4 bg-gradient-to-br from-emerald-50/50 to-sky-50/40 rounded-2xl p-4 border border-emerald-100/80">
-                            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-2.5">
-                                <span class="text-xs font-bold text-emerald-900">🚚 ความคืบหน้าสินค้า: ${currentStage.note}</span>
-                                <span class="text-[11px] text-gray-500">อัปเดตล่าสุด: ${order.updatedAt || order.date}</span>
+                        ${isCancelled ? `
+                            <div class="mt-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl p-4 text-xs font-medium">
+                                ❌ ${currentStage.note}
                             </div>
-                            <div class="w-full h-2 bg-gray-200/80 rounded-full overflow-hidden mb-3">
-                                <div class="h-full bg-gradient-to-r from-emerald-500 via-teal-500 to-lime-500 rounded-full transition-all duration-500" style="width: ${progressPercent}%"></div>
+                        ` : `
+                            <div class="mt-4 bg-gradient-to-br from-emerald-50/50 to-sky-50/40 rounded-2xl p-4 border border-emerald-100/80">
+                                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-2.5">
+                                    <span class="text-xs font-bold text-emerald-900">🚚 ความคืบหน้าสินค้า: ${currentStage.note}</span>
+                                    <span class="text-[11px] text-gray-500">อัปเดตล่าสุด: ${order.updatedAt || order.date}</span>
+                                </div>
+                                <div class="w-full h-2 bg-gray-200/80 rounded-full overflow-hidden mb-3">
+                                    <div class="h-full bg-gradient-to-r from-emerald-500 via-teal-500 to-lime-500 rounded-full transition-all duration-500" style="width: ${progressPercent}%"></div>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">${stepsHtml}</div>
                             </div>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
-                                ${stepsHtml}
-                            </div>
-                        </div>
+                        `}
 
-                        <div class="mt-4 pt-3 border-t border-gray-100 flex flex-col sm:flex-row sm:justify-between gap-1.5 text-xs text-gray-600">
-                            <span>📍 <b>ที่อยู่/จุดรับ:</b> ${order.address}</span>
-                            <span class="text-emerald-700 font-semibold">⏰ <b>เวลานัดรับ/ส่ง:</b> ${order.pickupTime}</span>
+                        <div class="mt-4 pt-3 border-t border-gray-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-gray-600">
+                            <div class="flex flex-wrap gap-x-4 gap-y-1">
+                                <span>📍 <b>ที่อยู่/จุดรับ:</b> ${order.address}</span>
+                                <span class="text-emerald-700 font-semibold">⏰ <b>เวลานัดรับ/ส่ง:</b> ${order.pickupTime}</span>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <button onclick="openReceiptModal('${order.orderId}')" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-semibold transition cursor-pointer">🧾 ดูใบเสร็จ</button>
+                                ${(!isCancelled && currentStage.step === 1) ? `<button onclick="cancelOrderByCustomer('${order.orderId}')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-semibold transition cursor-pointer">ยกเลิกออเดอร์</button>` : ''}
+                            </div>
                         </div>
                     </div>
                 `;
             }).join('');
+        }
+
+        function renderAdminKpiCards(allOrders) {
+            const kpiContainer = document.getElementById('admin-kpi-cards');
+            if (!kpiContainer) return;
+
+            const approvedRevenue = allOrders
+                .filter(o => !o.cancelled && o.stageStep >= 2)
+                .reduce((sum, o) => sum + (Number(o.total) || 0), 0);
+            const pendingOrders = allOrders.filter(o => !o.cancelled && o.stageStep === 1);
+            const pendingKg = pendingOrders.reduce((sum, o) =>
+                sum + (o.items || []).reduce((s, i) => s + (Number(i.qty) || 0), 0), 0
+            );
+            const completedCount = allOrders.filter(o => !o.cancelled && o.stageStep === 5).length;
+
+            kpiContainer.innerHTML = `
+                <div class="bg-white/95 rounded-2xl border border-emerald-100 p-5 shadow-sm">
+                    <div class="text-xs text-gray-500 font-medium">💰 รายได้ที่ยืนยันแล้ว</div>
+                    <div class="text-2xl font-bold text-emerald-600 mt-1">${approvedRevenue.toLocaleString()} ฿</div>
+                    <div class="text-[11px] text-emerald-700/80 mt-1">เฉพาะออเดอร์ที่อนุมัติแล้ว</div>
+                </div>
+                <div class="bg-white/95 rounded-2xl border border-amber-200 p-5 shadow-sm">
+                    <div class="text-xs text-amber-800 font-medium">⏳ ออเดอร์รออนุมัติ</div>
+                    <div class="text-2xl font-bold text-amber-600 mt-1">${pendingOrders.length} ออเดอร์</div>
+                    <div class="text-[11px] text-amber-700/80 mt-1">รอแอดมินตรวจและกดยืนยัน</div>
+                </div>
+                <div class="bg-white/95 rounded-2xl border border-sky-200 p-5 shadow-sm">
+                    <div class="text-xs text-sky-800 font-medium">⚖️ ยอดรอหักสต็อก</div>
+                    <div class="text-2xl font-bold text-sky-600 mt-1">${pendingKg} กก.</div>
+                    <div class="text-[11px] text-sky-700/80 mt-1">จะหักเมื่อแอดมินกดยืนยัน</div>
+                </div>
+                <div class="bg-white/95 rounded-2xl border border-indigo-100 p-5 shadow-sm">
+                    <div class="text-xs text-indigo-800 font-medium">🏁 จัดส่งสำเร็จทั้งหมด</div>
+                    <div class="text-2xl font-bold text-indigo-600 mt-1">${completedCount} ออเดอร์</div>
+                    <div class="text-[11px] text-indigo-700/80 mt-1">ครบทั้ง 5 ขั้นตอน</div>
+                </div>
+            `;
         }
 
         function renderAdminOrderedSummary(allOrders) {
@@ -1160,15 +1406,10 @@
             if (!summaryContainer) return;
 
             const summaryMap = {};
-            allOrders.forEach(order => {
+            allOrders.filter(o => !o.cancelled).forEach(order => {
                 (order.items || []).forEach(item => {
                     if (!summaryMap[item.productName]) {
-                        summaryMap[item.productName] = {
-                            productName: item.productName,
-                            totalQty: 0,
-                            totalRevenue: 0,
-                            orderCount: 0
-                        };
+                        summaryMap[item.productName] = { productName: item.productName, totalQty: 0, totalRevenue: 0, orderCount: 0 };
                     }
                     summaryMap[item.productName].totalQty += Number(item.qty) || 0;
                     summaryMap[item.productName].totalRevenue += (Number(item.price) || 0) * (Number(item.qty) || 0);
@@ -1187,7 +1428,7 @@
                     <div class="text-xs text-emerald-700 font-semibold">สั่งแล้ว ${item.orderCount} ออเดอร์</div>
                     <div class="font-bold text-gray-800 mt-1">${item.productName}</div>
                     <div class="mt-2.5 flex items-baseline justify-between">
-                        <span class="text-xl font-bold text-emerald-600">${item.totalQty} กก.</span>
+                        <span class="text-2xl font-bold text-emerald-600">${item.totalQty} กก.</span>
                         <span class="text-xs font-semibold text-gray-600 bg-white px-2.5 py-1 rounded-lg border border-emerald-100">${item.totalRevenue} บาท</span>
                     </div>
                 </div>
@@ -1196,123 +1437,167 @@
 
         function renderAdminOrders() {
             const container = document.getElementById('admin-order-list');
-            if(!container) return;
+            if (!container) return;
 
-            let allOrders = JSON.parse(localStorage.getItem('allOrders')) || [];
+            const allOrders = JSON.parse(localStorage.getItem('allOrders')) || [];
+            renderAdminKpiCards(allOrders);
             renderAdminOrderedSummary(allOrders);
-            container.innerHTML = '';
 
-            if(allOrders.length === 0) {
+            if (allOrders.length === 0) {
                 container.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-gray-400">ยังไม่มีคำสั่งซื้อจากลูกค้า</td></tr>`;
                 return;
             }
 
-            allOrders.slice().reverse().forEach((order, index) => {
-                let realIndex = allOrders.length - 1 - index;
+            container.innerHTML = allOrders.slice().reverse().map((order, index) => {
+                const realIndex = allOrders.length - 1 - index;
                 const currentStage = normalizeOrderStage(order);
+                const isCancelled = order.cancelled || currentStage.step === 0;
+                const nextStage = !isCancelled ? (ORDER_STAGES[currentStage.step] || null) : null;
+                const payment = order.payment || { label: 'ไม่ระบุ', statusLabel: '', ref: '', slipDataUrl: null };
 
-                let itemsDesc = order.items.map(i => {
+                const itemsDesc = order.items.map(i => {
                     const lineTotal = (Number(i.price) || 0) * (Number(i.qty) || 0);
-                    return `<div class="mb-1 last:mb-0">• <span class="font-semibold text-gray-800">${i.productName}</span>: <span class="text-emerald-700 font-semibold">${i.qty} กก.</span> (${i.price}฿/กก. = <span class="font-medium">${lineTotal}฿</span>)</div>`;
+                    return `<div class="mb-1 last:mb-0">• <span class="font-semibold text-gray-800">${i.productName}</span>: <span class="text-base text-emerald-700 font-bold">${i.qty} กก.</span> (${i.price}฿/กก. = <span class="font-medium">${lineTotal}฿</span>)</div>`;
                 }).join('');
 
-                const confirmBtnHtml = currentStage.step === 1
-                    ? `<button onclick="confirmOrderProduct(${realIndex})" class="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-xs font-semibold px-3 py-2 rounded-xl transition shadow-sm cursor-pointer">
-                            ✅ ยืนยันสินค้า
-                       </button>`
-                    : `<div class="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded-xl text-center">
-                            ✓ ยืนยันสินค้าแล้ว
-                       </div>`;
-
-                const nextStageBtnHtml = currentStage.step < ORDER_STAGES.length
-                    ? `<button onclick="advanceOrderStage(${realIndex})" class="w-full bg-sky-600 hover:bg-sky-700 text-white text-xs font-medium px-2.5 py-1.5 rounded-xl transition cursor-pointer">
-                            ⏭️ ถัดไป: ${ORDER_STAGES[currentStage.step].label}
-                       </button>`
+                const slipHtml = payment.slipDataUrl
+                    ? `<button type="button" onclick="openSlipModal('${payment.slipDataUrl}')" class="inline-block mt-1 text-[11px] text-sky-700 underline font-semibold cursor-pointer">🔍 ดูสลิปโอนเงิน</button>`
                     : '';
 
-                const optionsHtml = ORDER_STAGES.map(st =>
-                    `<option value="${st.step}" ${currentStage.step === st.step ? 'selected' : ''}>${st.step}. ${st.label}</option>`
-                ).join('');
+                let actionPanelHtml = '';
+                if (isCancelled) {
+                    actionPanelHtml = `
+                        <div class="text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-2.5 py-2 text-center">
+                            ❌ ${currentStage.label}
+                        </div>
+                        ${order.cancelReason ? `<div class="text-[11px] text-gray-500 text-center">${order.cancelReason}</div>` : ''}
+                    `;
+                } else if (currentStage.step === 1) {
+                    actionPanelHtml = `
+                        <button onclick="confirmAndApproveOrder(${realIndex})" class="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl transition shadow-md shadow-emerald-200 cursor-pointer">
+                            ✅ ยืนยันสินค้า & หักสต็อก กก.
+                        </button>
+                        <button onclick="rejectOrderByAdmin(${realIndex})" class="w-full bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-semibold px-3 py-1.5 rounded-xl transition cursor-pointer">
+                            ✕ ปฏิเสธคำสั่งซื้อ
+                        </button>
+                    `;
+                } else if (nextStage) {
+                    actionPanelHtml = `
+                        <div class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg text-center">
+                            ✓ ยืนยันและหักสต็อก กก. แล้ว
+                        </div>
+                        <button onclick="confirmNextStage(${realIndex})" class="w-full bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-700 hover:to-indigo-700 text-white text-xs font-semibold px-3 py-2 rounded-xl transition shadow-sm cursor-pointer">
+                            ⏭️ ยืนยันขั้นถัดไป: ${nextStage.label}
+                        </button>
+                    `;
+                } else {
+                    actionPanelHtml = `
+                        <div class="text-xs font-bold text-emerald-800 bg-emerald-100 border border-emerald-300 px-3 py-2 rounded-xl text-center">
+                            🏁 ครบทุกขั้นตอนแล้ว
+                        </div>
+                    `;
+                }
 
-                container.innerHTML += `
-                    <tr class="border-b border-gray-100 hover:bg-emerald-50/20 align-top transition">
+                return `
+                    <tr class="border-b border-gray-100 ${isCancelled ? 'bg-rose-50/20' : 'hover:bg-emerald-50/20'} align-top transition">
                         <td class="py-3.5 px-3 font-semibold text-emerald-600">
                             ${order.orderId}<br>
                             <span class="text-[11px] text-gray-400 font-normal">อัปเดต: ${order.updatedAt || order.date}</span>
+                            <div class="mt-1.5">
+                                <button onclick="openReceiptModal('${order.orderId}')" class="text-[11px] text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2 py-0.5 rounded-lg font-semibold cursor-pointer">🧾 ใบเสร็จ</button>
+                            </div>
                         </td>
                         <td class="py-3.5 px-3 font-medium">${order.customerName}<br><span class="text-xs text-gray-400 font-normal">${order.customerEmail}</span></td>
                         <td class="py-3.5 px-3 text-xs">${itemsDesc}</td>
-                        <td class="py-3.5 px-3 text-xs">
-                            <span class="font-medium text-gray-700">📍 ${order.address}</span><br>
-                            <span class="text-emerald-600 font-bold">⏰ นัดรับ: ${order.pickupTime}</span>
+                        <td class="py-3.5 px-3 text-xs space-y-1">
+                            <div><span class="font-medium text-gray-700">📍 ${order.address}</span></div>
+                            <div class="text-emerald-600 font-bold">⏰ นัดรับ: ${order.pickupTime}</div>
+                            <div class="text-sky-800 font-semibold">💳 ${payment.label} (${payment.statusLabel})</div>
+                            ${payment.ref ? `<div class="text-gray-500">อ้างอิง: ${payment.ref}</div>` : ''}
+                            ${slipHtml}
                         </td>
-                        <td class="py-3.5 px-3 font-bold text-gray-800">${order.total} ฿</td>
-                        <td class="py-3.5 px-3 min-w-[205px]">
-                            <div class="space-y-1.5">
-                                <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${currentStage.badgeClass}">
-                                    ${currentStage.label}
-                                </span>
-                                ${confirmBtnHtml}
-                                <select onchange="updateOrderStage(${realIndex}, this.value)" class="w-full border border-gray-200 rounded-xl px-2 py-1.5 text-xs bg-white font-medium focus:outline-none focus:ring-1 focus:ring-emerald-500">
-                                    ${optionsHtml}
-                                </select>
-                                ${nextStageBtnHtml}
+                        <td class="py-3.5 px-3 font-bold text-gray-800 text-base">${order.total} ฿</td>
+                        <td class="py-3.5 px-3 min-w-[220px]">
+                            <div class="bg-gray-50/90 border border-gray-200/80 rounded-2xl p-2.5 space-y-2">
+                                <div class="flex items-center justify-between gap-1">
+                                    <span class="text-[11px] text-gray-500 font-semibold">${isCancelled ? 'ยกเลิก' : `ขั้นที่ ${currentStage.step}/${ORDER_STAGES.length}`}</span>
+                                    <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold ${currentStage.badgeClass}">${currentStage.label}</span>
+                                </div>
+                                ${actionPanelHtml}
                             </div>
                         </td>
                     </tr>
                 `;
-            });
+            }).join('');
         }
 
-        function confirmOrderProduct(index) {
+        function confirmAndApproveOrder(index) {
             let allOrders = JSON.parse(localStorage.getItem('allOrders')) || [];
-            if (!allOrders[index]) return;
+            const order = allOrders[index];
+            if (!order || order.cancelled) return;
+
+            let products = JSON.parse(localStorage.getItem('products')) || [];
+
+            if (!order.stockDeducted) {
+                for (const item of order.items || []) {
+                    const prod = products.find(p => p.name === item.productName);
+                    if (!prod || Number(prod.stock) < Number(item.qty)) {
+                        showToast(`ยืนยันไม่ได้! สต็อก "${item.productName}" เหลือ ${prod ? prod.stock : 0} กก. (ต้องการ ${item.qty} กก.)`, 'error');
+                        return;
+                    }
+                }
+                for (const item of order.items || []) {
+                    const prod = products.find(p => p.name === item.productName);
+                    if (prod) prod.stock = Number(prod.stock) - Number(item.qty);
+                }
+                localStorage.setItem('products', JSON.stringify(products));
+                order.stockDeducted = true;
+            }
 
             const nowText = new Date().toLocaleString('th-TH');
             const confirmedStage = ORDER_STAGES[1];
-            allOrders[index].stageStep = confirmedStage.step;
-            allOrders[index].status = confirmedStage.label;
-            allOrders[index].confirmedAt = nowText;
-            allOrders[index].updatedAt = nowText;
+            order.stageStep = confirmedStage.step;
+            order.status = confirmedStage.label;
+            order.confirmedAt = nowText;
+            order.updatedAt = nowText;
+            if (order.payment && order.payment.method === 'transfer') {
+                order.payment.statusLabel = 'ตรวจสอบสลิปแล้ว';
+            }
+
+            localStorage.setItem('allOrders', JSON.stringify(allOrders));
+            renderProducts();
+            renderAdminProducts();
+            renderAdminOrders();
+            if (currentUser && currentUser.role === 'customer') renderCustomerOrders();
+            showToast(`ยืนยันออเดอร์ ${order.orderId} และหักสต็อก กก. เรียบร้อยแล้ว`, 'success');
+        }
+
+        function confirmNextStage(index) {
+            let allOrders = JSON.parse(localStorage.getItem('allOrders')) || [];
+            const order = allOrders[index];
+            if (!order || order.cancelled) return;
+
+            const current = normalizeOrderStage(order);
+            if (current.step === 1) {
+                confirmAndApproveOrder(index);
+                return;
+            }
+
+            const nextStep = Math.min(ORDER_STAGES.length, current.step + 1);
+            const targetStage = ORDER_STAGES.find(s => s.step === nextStep);
+            if (!targetStage) return;
+
+            order.stageStep = targetStage.step;
+            order.status = targetStage.label;
+            order.updatedAt = new Date().toLocaleString('th-TH');
+            if (nextStep === ORDER_STAGES.length && order.payment && order.payment.method === 'cod') {
+                order.payment.statusLabel = 'รับชำระเงินเรียบร้อย';
+            }
 
             localStorage.setItem('allOrders', JSON.stringify(allOrders));
             renderAdminOrders();
-            if (currentUser && currentUser.role === 'customer') {
-                renderCustomerOrders();
-            }
-            showToast(`ยืนยันสินค้าออเดอร์ ${allOrders[index].orderId} เรียบร้อยแล้ว`, 'success');
-        }
-
-        function advanceOrderStage(index) {
-            let allOrders = JSON.parse(localStorage.getItem('allOrders')) || [];
-            if (!allOrders[index]) return;
-
-            const current = normalizeOrderStage(allOrders[index]);
-            const nextStep = Math.min(ORDER_STAGES.length, current.step + 1);
-            updateOrderStage(index, nextStep);
-        }
-
-        function updateOrderStage(index, stepValue) {
-            const stepNum = parseInt(stepValue, 10);
-            const targetStage = ORDER_STAGES.find(s => s.step === stepNum) || ORDER_STAGES[0];
-            let allOrders = JSON.parse(localStorage.getItem('allOrders')) || [];
-
-            if (allOrders[index]) {
-                const nowText = new Date().toLocaleString('th-TH');
-                allOrders[index].stageStep = targetStage.step;
-                allOrders[index].status = targetStage.label;
-                if (targetStage.step >= 2 && !allOrders[index].confirmedAt) {
-                    allOrders[index].confirmedAt = nowText;
-                }
-                allOrders[index].updatedAt = nowText;
-
-                localStorage.setItem('allOrders', JSON.stringify(allOrders));
-                renderAdminOrders();
-                if (currentUser && currentUser.role === 'customer') {
-                    renderCustomerOrders();
-                }
-                showToast(`อัปเดตสถานะเป็น "${targetStage.label}"`, 'info');
-            }
+            if (currentUser && currentUser.role === 'customer') renderCustomerOrders();
+            showToast(`ยืนยันขั้นถัดไป: "${targetStage.label}"`, 'info');
         }
     </script>
 </body>
